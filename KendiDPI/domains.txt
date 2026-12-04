@@ -1,0 +1,28 @@
+# DPI atlatmanın uygulanacağı alan adları.
+# Her satıra bir alan adı. Alt alan adları otomatik dahildir
+# (discord.com yazınca cdn.discord.com da kapsanır).
+# '#' ile başlayan satırlar yorumdur. Değişiklikten sonra dpi.py'yi yeniden başlat.
+
+# --- Discord ---
+discord.com
+discord.gg
+discord.media
+discord.new
+discord.gift
+discord.gifts
+discord.dev
+discord.co
+discord.app
+discordapp.com
+discordapp.net
+discordcdn.com
+discordstatus.com
+discord-activities.com
+discordsays.com
+discordactivities.com
+dis.gd
+
+# --- Kendi eklemelerin ---
+roblox.com
+rbxcdn.com
+rbx.com

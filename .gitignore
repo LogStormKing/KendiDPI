@@ -1,0 +1,30 @@
+# --- Gizli / kişisel: ASLA yayınlama ---
+*.jks
+*.keystore
+android/kaynak/imza/
+KendiDPI/ayarlar.json
+KendiDPI/stratejiler.json
+KendiDPI/logs/
+*.log
+.env
+
+# --- Derlenmiş dosyalar: GitHub Releases'a yüklenir ---
+*.exe
+*.apk
+*.apk.eski
+android/kaynak/build/
+android/kaynak/sdk/
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+build/
+dist/
+*.spec
+
+# --- Editör / sistem ---
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+.DS_Store
