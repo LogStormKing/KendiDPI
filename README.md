@@ -139,9 +139,10 @@ Tek dosya, Python gerekmez. İçinde KendiDPI, WinDivert ve domains.txt gömül�
 - **DPI aracını kur / güncelle:** `C:\KendiDPI`'ye kurar, masaüstüne "Kendi DPI" kısayolu koyar. Otomatik başlamaz. **Mevcut `domains.txt` korunur**, eklediğin uygulamalar silinmez.
 - **DPI aracını kaldır:** TTL ve DNS ayarlarına dokunmaz. Açılışta başlatma görevini de (`KendiDPI_Oturum`) siler.
 - **Ayrıntılı test:** DNS zehirli mi, ayarlar tuttu mu?
+- **Sadece ayarları geri al:** TTL 128, otomatik DNS. DPI aracına (Kendi DPI) dokunmaz.
 - **Her şeyi geri al:** TTL 128, otomatik DNS, DPI aracı silinir.
 
-Konsol menüsü için: `Ayarlayici.exe --konsol`. Otomasyon için: `Ayarlayici.exe --islem uygula` (işlemler: uygula, ttl, dns, dpi, dpi-kaldir, durum, geri-al; `--deneme` hiçbir şey değiştirmeden gösterir).
+Konsol menüsü için: `Ayarlayici.exe --konsol`. Otomasyon için: `Ayarlayici.exe --islem uygula` (işlemler: uygula, ttl, dns, dpi, dpi-kaldir, durum, ayar-geri-al, geri-al; `--deneme` hiçbir şey değiştirmeden gösterir).
 
 ## Kaynaktan derleme ve testler
 

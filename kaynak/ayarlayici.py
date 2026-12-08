@@ -11,13 +11,14 @@ ayarlayici.py - Kendi DPI ayarlayıcısı (Windows)
                        (Discord vb. + DNS düzeltme + TTL bekçisi)
   * DPI'yi kaldır    : Sadece DPI aracını siler; TTL ve DNS ayarlarına dokunmaz.
   * Durum / test     : Ayarlar uygulanmış mı, DNS zehirli mi?
+  * Ayarları geri al : Sadece TTL ve DNS'i eski haline döndürür; DPI aracına dokunmaz.
   * Geri al          : Her şeyi eski haline döndürür.
 
 Komut satırı (test / otomasyon için):
   ayarlayici --islem uygula
   ayarlayici --islem durum
   ayarlayici --islem dpi --deneme   (hiçbir şey değiştirmeden ne yapacağını gösterir)
-İşlemler: uygula, ttl, dns, dpi, dpi-kaldir, durum, geri-al
+İşlemler: uygula, ttl, dns, dpi, dpi-kaldir, durum, ayar-geri-al, geri-al
 """
 
 from __future__ import annotations
@@ -457,7 +458,8 @@ foreach ($p in @([Environment]::GetFolderPath('Desktop'), [Environment]::GetFold
         self.dpi_status()
         dns_report()
 
-    def undo(self):
+    def undo_settings(self):
+        """Sadece TTL ve DNS'i geri alır; DPI aracına (C:\\KendiDPI) dokunmaz."""
         title("Windows ayarları geri alınıyor")
         for fam in ("ipv4", "ipv6"):
             self.r.run(["netsh", "int", fam, "set", "glob", "defaultcurhoplimit=128"])
@@ -469,6 +471,9 @@ Get-NetAdapter | Where-Object Status -eq 'Up' | ForEach-Object {
 }
 Clear-DnsClientCache
 """)
+
+    def undo(self):
+        self.undo_settings()
         if WIN_TASK in self.r.read(["schtasks", "/Query", "/TN", WIN_TASK]) or self.r.dry \
                 or os.path.isdir(WIN_DIR):  # eski görev kalmışsa onu da temizle
             self.remove_dpi()
@@ -507,7 +512,8 @@ ACTIONS = {
     "4": ("dpi", "[Ek] DPI aracını kur (Discord vb., elle başlatılır)"),
     "5": ("dpi-kaldir", "DPI aracını kaldır (TTL ve DNS kalır)"),
     "6": ("durum", "Durumu göster / test et"),
-    "7": ("geri-al", "Her şeyi geri al (TTL, DNS, DPI)"),
+    "7": ("ayar-geri-al", "Sadece ayarları geri al (TTL, DNS; DPI aracı kalır)"),
+    "8": ("geri-al", "Her şeyi geri al (TTL, DNS, DPI)"),
 }
 
 
@@ -525,6 +531,8 @@ def do_action(target, action):
         target.remove_dpi()
     elif action == "durum":
         target.status()
+    elif action == "ayar-geri-al":
+        target.undo_settings()
     elif action == "geri-al":
         target.undo()
 
@@ -591,6 +599,10 @@ def main(argv=None):
         action = ACTIONS[a][0]
         if action == "dpi-kaldir" and not args.evet:
             if ask("DPI aracı silinecek (TTL/DNS kalır). Emin misin? [e/h]: ", {"e", "h"}) != "e":
+                continue
+        if action == "ayar-geri-al" and not args.evet:
+            if ask("TTL ve DNS geri alınacak (DPI aracı kalır). Emin misin? [e/h]: ",
+                   {"e", "h"}) != "e":
                 continue
         if action == "geri-al" and not args.evet:
             if ask("Tüm ayarlar geri alınacak. Emin misin? [e/h]: ", {"e", "h"}) != "e":

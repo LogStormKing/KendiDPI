@@ -27,10 +27,16 @@ ACTIONS = [
                                          "Eklediğin uygulamalar korunur.", "TButton"),
     ("dpi-kaldir", "DPI aracını kaldır", "TTL ve DNS ayarları kalır", "TButton"),
     ("durum", "Ayrıntılı test", "DNS zehirli mi, ayarlar tuttu mu?", "TButton"),
+    ("ayar-geri-al", "Sadece ayarları geri al", "TTL 128, otomatik DNS. Kendi DPI'ye dokunmaz",
+     "Danger.TButton"),
     ("geri-al", "Her şeyi geri al", "TTL 128, otomatik DNS, DPI aracı silinir",
      "Danger.TButton"),
 ]
+COLS = 4
 CONFIRM = {
+    "ayar-geri-al": "Sadece Windows ayarları geri alınacak:\n\n•  TTL 128 (Windows varsayılanı) "
+                    "olacak, TTL normalleştirme kapanır\n•  DNS otomatiğe döner\n\n"
+                    "DPI aracına (C:\\KendiDPI) dokunulmaz.\n\nDevam?",
     "dpi-kaldir": "DPI aracı (C:\\KendiDPI) silinecek. TTL ve DNS ayarları kalacak.\n\nDevam?",
     "geri-al": "Tüm ayarlar geri alınacak:\n\n•  TTL 128 (Windows varsayılanı) olacak, "
                "TTL normalleştirme kapanır\n•  DNS otomatiğe döner\n"
@@ -90,12 +96,12 @@ class SetupApp:
         grid.pack(fill="x", pady=(g.px(12), 0))
         for i, (act, label, desc, style) in enumerate(ACTIONS):
             cell = ttk.Frame(grid)
-            cell.grid(row=i // 3, column=i % 3, sticky="nsew",
-                      padx=(0 if i % 3 == 0 else g.px(10), 0), pady=(0, g.px(10)))
-            grid.columnconfigure(i % 3, weight=1, uniform="a")
+            cell.grid(row=i // COLS, column=i % COLS, sticky="nsew",
+                      padx=(0 if i % COLS == 0 else g.px(10), 0), pady=(0, g.px(10)))
+            grid.columnconfigure(i % COLS, weight=1, uniform="a")
             b = ttk.Button(cell, text=label, style=style, command=lambda a=act: self.do(a))
             b.pack(fill="x")
-            ttk.Label(cell, text=desc, style="Muted.TLabel", wraplength=g.px(260),
+            ttk.Label(cell, text=desc, style="Muted.TLabel", wraplength=g.px(185),
                       justify="left").pack(anchor="w", pady=(g.px(3), 0))
             self.btns.append(b)
 
