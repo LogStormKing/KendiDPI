@@ -95,7 +95,21 @@ Masaüstündeki **Kendi DPI** kısayolu ya da `KendiDPI\KendiDPI.exe`. Yönetici
 
 > Araç sadece HTTPS (TCP) bağlantılarını açar. Bir oyun UDP ile ya da IP adresinden engelleniyorsa site eklemek yetmez, VPN gerekir.
 
-Komut satırı da çalışır (konsol penceresi açar): `KendiDPI.exe selftest`, `KendiDPI.exe ekle roblox site.com`, `KendiDPI.exe ekle ogren`, `KendiDPI.exe sil site.com`, `KendiDPI.exe liste`, `KendiDPI.exe --konsol` (eski konsol modu), `--watch` (izleme). Diğer seçenekler (`--disorder`, `--split 2,sni`, `--all-domains`, `--no-dns`, `-v` …) pencereyle birlikte de kullanılabilir. Hepsi için: `KendiDPI.exe --help`.
+Komut satırı da çalışır (konsol penceresi açar): `KendiDPI.exe selftest`, `KendiDPI.exe ekle roblox site.com`, `KendiDPI.exe ekle ogren`, `KendiDPI.exe sil site.com`, `KendiDPI.exe liste`, `KendiDPI.exe rapor`, `KendiDPI.exe --konsol` (eski konsol modu), `--watch` (izleme). Diğer seçenekler (`--disorder`, `--split 2,sni`, `--all-domains`, `--no-dns`, `-v` …) pencereyle birlikte de kullanılabilir. Hepsi için: `KendiDPI.exe --help`.
+
+## Bağlantı izleyici (kesinti kaydı)
+
+KendiDPI açık olduğu sürece, koruma açık da olsa kapalı da olsa, arka planda her ~2 saniyede 1.1.1.1 ve 8.8.8.8'e ping atar. Ayrıca bir thread olarak çalışır; hata verirse yalnızca izleyici durur, DPI atlatma çalışmaya devam eder. Varsa varsayılan ağ geçidine (modem / telefon) de ping atar. Bu sadece karşılaştırma içindir, kesinti kuralına girmez.
+
+Kayıtlar proje kökündeki `loglar\` klasörüne gider:
+- `ping_YYYY-MM-DD.csv`: her ölçüm (zaman, hedef, rtt_ms, durum, rol). 30 günden eskiler silinir.
+- `kesintiler_YYYY-MM-DD.csv`: başlangıç, bitiş, süre, tür (tam kesinti / yüksek gecikme). Silinmez.
+
+Kesinti başlayınca ve bitince Log sekmesine (konsol modunda konsola) tek satır uyarı düşer. Kesinti kuralı `kaynak\izleyici.py` içindeki `durum_degerlendir()` fonksiyonundadır.
+
+Kapatmak için Ayarlar → "Bağlantı izleyici" kutusunun işaretini kaldır (`ayarlar.json` → `"izleyici": false`). Tek bir çalıştırmada kapatmak için `--no-izleyici` kullan.
+
+Rapor: `KendiDPI.exe rapor --baslangic 2026-12-01 --bitis 2026-12-12`. Tarih verilmezse son 7 günü alır. Ayarlar sekmesindeki "Rapor (son 7 gün)" düğmesi de aynı raporu üretir. Çıktı `loglar\rapor_<başlangıç>_<bitiş>.txt` dosyasına yazılır.
 
 ## Güncelleme
 
@@ -158,9 +172,9 @@ Konsol menüsü için: `Ayarlayici.exe --konsol`. Otomasyon için: `Ayarlayici.e
 
 `kaynak\` içindeki kodu değiştirdikten sonra `kaynak\exe_yap.bat`'ı çalıştır. Derleme öncesinde KendiDPI'yi kapat. Derleme `KendiDPI\KendiDPI.exe` ve `Ayarlayici.exe` dosyalarını günceller. Geçici dosyalar `%TEMP%`'te oluşur ve otomatik silinir. Logoyu değiştirmek için `kaynak\logo\logo_yap.py`'yi düzenleyip çalıştır (Pillow gerekir).
 
-Testler (yönetici gerekmez): `kaynak` klasöründe `python -m tests.test_packetlib`, `python -m tests.test_siteler`, `python -m tests.test_ozellikler` ve `python -m tests.test_guncelleme`.
+Testler (yönetici gerekmez): `kaynak` klasöründe `python -m tests.test_packetlib`, `python -m tests.test_siteler`, `python -m tests.test_ozellikler`, `python -m tests.test_izleyici` ve `python -m tests.test_guncelleme`. Kaynaktan çalıştırmak için `pip install pystray pillow` gerekir (tepsi ikonu için; yoksa tepsisiz çalışır).
 
-**Yeni sürüm yayınlama** (uygulamadaki güncelleyici bunu görür): `dpi.py` içindeki `VERSION` ile `surum_kendidpi.txt`'deki sürümü artır, `exe_yap.bat` ile derle, commit'le ve gönder (push). Sonra `kaynak` klasöründe `python yayinla.py --notlar "Neler değişti"` kontrolleri çalıştırır; sorun yoksa aynı komutu `--yayinla` ile çalıştır. Betik, exe'nin içindeki sürüm kaynakla aynı değilse (kullanıcılar sonsuz güncelleme döngüsüne girmesin diye), sürüm GitHub'dakinden yeni değilse ya da commit gönderilmemişse yayınlamaz. Gereken: oturumu açık `gh` (GitHub CLI). Kaynaktan çalıştırmak için `pip install pystray pillow` gerekir (tepsi ikonu için; yoksa tepsisiz çalışır).
+**Yeni sürüm yayınlama** (uygulamadaki güncelleyici bunu görür): `dpi.py` içindeki `VERSION` ile `surum_kendidpi.txt`'deki sürümü artır, `exe_yap.bat` ile derle, commit'le ve gönder (push). Sonra `kaynak` klasöründe `python yayinla.py --notlar "Neler değişti"` kontrolleri çalıştırır; sorun yoksa aynı komutu `--yayinla` ile çalıştır. Betik, exe'nin içindeki sürüm kaynakla aynı değilse (kullanıcılar sonsuz güncelleme döngüsüne girmesin diye), sürüm GitHub'dakinden yeni değilse ya da commit gönderilmemişse yayınlamaz. Gereken: oturumu açık `gh` (GitHub CLI).
 
 ## İmzalama, SmartScreen ve antivirüs
 

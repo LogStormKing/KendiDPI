@@ -5,6 +5,8 @@ android/kaynak/imza/
 KendiDPI/ayarlar.json
 KendiDPI/stratejiler.json
 KendiDPI/logs/
+loglar/
+KendiDPI/loglar/
 *.log
 .env
 

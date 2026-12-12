@@ -25,6 +25,7 @@ echo [2/4] Testler...
 %PY% -m tests.test_siteler || goto :err
 %PY% -m tests.test_ozellikler || goto :err
 %PY% -m tests.test_guncelleme || goto :err
+%PY% -m tests.test_izleyici || goto :err
 
 echo [3/4] KendiDPI.exe derleniyor...
 rem --noconsole: pencereli uygulama. Komut satiri modlari (selftest, ekle, --watch) kendi konsolunu acar.
@@ -33,6 +34,7 @@ rem --noconsole: pencereli uygulama. Komut satiri modlari (selftest, ekle, --wat
   --add-data "%~dp0logo\kendidpi.png;logo" --add-data "%~dp0logo\kendidpi.ico;logo" ^
   --paths "%~dp0." --hidden-import tests.test_packetlib --hidden-import arayuz ^
   --hidden-import ag --hidden-import ayarlar --hidden-import site_testi --hidden-import guncelleme ^
+  --hidden-import izleyici ^
   --hidden-import pystray._win32 ^
   --exclude-module numpy --exclude-module gi --exclude-module psutil ^
   --exclude-module charset_normalizer --exclude-module requests ^

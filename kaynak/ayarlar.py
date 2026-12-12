@@ -25,6 +25,7 @@ DEFAULTS = {
     "update_check": True,           # yeni sürümü kendiliğinden denetle
     "update_skip": "",              # "bu sürümü atla" denen sürüm
     "update_snooze": 0.0,           # "sonra" denince bu zamana kadar sorma (unix sn)
+    "izleyici": True,               # bağlantı izleyici (ping kaydı, loglar/)
 }
 KEEP_DAYS = 31
 

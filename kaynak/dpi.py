@@ -61,6 +61,7 @@ import threading
 import time
 import urllib.request
 
+import izleyici
 import packetlib as pl
 import siteler
 
@@ -75,6 +76,11 @@ if not os.path.exists(os.path.join(HERE, "WinDivert.dll")):
         HERE = _alt
 LOG_DIR = os.path.join(HERE, "logs")
 DEFAULT_DOMAINS_FILE = os.path.join(HERE, "domains.txt")
+# Bağlantı izleyici kayıtları: proje kökündeki loglar/ (KendiDPI\ klasörünün yanı).
+# Proje dışına kurulduysa (ör. C:\KendiDPI) exe'nin yanındaki loglar/ kullanılır.
+_KOK = os.path.dirname(HERE)
+LOGLAR_DIR = (os.path.join(_KOK, "loglar") if os.path.isdir(os.path.join(_KOK, "kaynak"))
+              else os.path.join(HERE, "loglar"))
 
 log = logging.getLogger("dpi")
 
@@ -840,14 +846,37 @@ class Engine:
         log.info("Kapandı. Paketler artık normal yoldan gidiyor.")
 
 
+def izleyici_acik(args) -> bool:
+    """--no-izleyici verilmediyse ve ayarlar.json'da "izleyici": false değilse True."""
+    if getattr(args, "no_izleyici", False):
+        return False
+    import ayarlar
+    return bool(ayarlar.Settings(os.path.join(HERE, "ayarlar.json"))["izleyici"])
+
+
+def izleyici_olustur(args) -> "izleyici.Izleyici":
+    return izleyici.Izleyici(LOGLAR_DIR, ttl=args.ttl)
+
+
 def run(args):
     setup_logging(args.verbose)
     if not single_instance():
         log.error("KendiDPI zaten çalışıyor (başka bir pencerede ya da gizli açık). "
                   "İkinci kez açmaya gerek yok.")
         return 3
+    # İzleyici DPI'dan bağımsız: DPI açılamasa da ölçüm yapar, izleyici hatası DPI'ı durdurmaz
+    izl = None
+    if izleyici_acik(args):
+        try:
+            izl = izleyici_olustur(args)
+            izl.baslat()
+        except Exception as e:
+            log.error("Bağlantı izleyici başlatılamadı: %s", e)
+            izl = None
     eng = Engine()
     if not eng.start(args):
+        if izl:
+            izl.durdur()
         return 2
     log.info("Çalışıyor. Durdurmak için Ctrl+C. Log: %s", os.path.join(LOG_DIR, "dpi.log"))
     try:
@@ -861,6 +890,26 @@ def run(args):
         pass
     finally:
         eng.stop()
+        if izl:
+            izl.durdur()
+    return 0
+
+
+def rapor(args) -> int:
+    """KendiDPI.exe rapor [--baslangic YYYY-AA-GG] [--bitis YYYY-AA-GG]"""
+    import datetime as dt
+    try:
+        bit = dt.date.fromisoformat(args.bitis) if args.bitis else dt.date.today()
+        bas = (dt.date.fromisoformat(args.baslangic) if args.baslangic
+               else bit - dt.timedelta(days=6))
+    except ValueError:
+        print("Tarih biçimi YYYY-AA-GG olmalı, örn: --baslangic 2026-12-01")
+        return 1
+    if bas > bit:
+        bas, bit = bit, bas
+    yol, metin = izleyici.rapor_yaz(LOGLAR_DIR, bas, bit)
+    print(metin)
+    print(f"Rapor kaydedildi: {yol}")
     return 0
 
 
@@ -1322,9 +1371,9 @@ def build_parser():
     ap = argparse.ArgumentParser(
         description="Kendi DPI atlatma + TTL bekçisi. Argümansız açılınca pencere gelir.")
     ap.add_argument("command", nargs="?", default="run",
-                    choices=["run", "selftest", "ekle", "sil", "liste"],
+                    choices=["run", "selftest", "ekle", "sil", "liste", "rapor"],
                     help="run (varsayılan), selftest, ekle [uygulama/site ... | ogren], "
-                         "sil site, liste")
+                         "sil site, liste, rapor")
     ap.add_argument("items", nargs="*", help="ekle/sil için uygulama adları veya adresler")
     ap.add_argument("--ttl", type=int, default=65, help="hedef TTL (varsayılan 65)")
     ap.add_argument("--watch", action="store_true",
@@ -1349,6 +1398,10 @@ def build_parser():
                     help="bölme noktaları: sayı (byte), 'sni' veya 'midsni'. Örn: 1,midsni")
     ap.add_argument("--disorder", action="store_true", help="parçaları ters sırada gönder")
     ap.add_argument("--domains", default=DEFAULT_DOMAINS_FILE, help="alan adı listesi dosyası")
+    ap.add_argument("--no-izleyici", action="store_true",
+                    help="bağlantı izleyiciyi (ping kaydı, loglar/) bu çalıştırmada kapat")
+    ap.add_argument("--baslangic", help="rapor: başlangıç günü YYYY-AA-GG (varsayılan: 7 gün önce)")
+    ap.add_argument("--bitis", help="rapor: bitiş günü YYYY-AA-GG (varsayılan: bugün)")
     ap.add_argument("--stats-every", type=int, default=60, help="özet aralığı (sn)")
     ap.add_argument("-v", "--verbose", action="store_true", help="her bölmeyi logla")
     ap.add_argument("--hidden", action="store_true",
@@ -1400,6 +1453,8 @@ def main(argv=None):
         return selftest(args)
     if args.command in ("ekle", "sil", "liste"):
         return manage(args)
+    if args.command == "rapor":
+        return rapor(args)
     if gui:
         _NO_EXIT_PAUSE = True
         import arayuz

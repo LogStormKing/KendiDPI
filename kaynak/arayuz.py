@@ -92,6 +92,11 @@ class App:
 
         dpi.setup_logging(args.verbose, console=False)
         dpi.log.addHandler(QueueLogHandler(self.logq))
+        # Bağlantı izleyici: korumadan bağımsız, program açık olduğu sürece ölçer
+        self.izleyici = dpi.izleyici_olustur(args)
+        self.izleyici_izinli = not args.no_izleyici
+        if self.izleyici_izinli and self.settings["izleyici"]:
+            self._izleyici_ac()
 
         self.root = g.setup_root(WINDOW_TITLE, "kendidpi", size=(960, 700))
         if args.tepsi:
@@ -404,6 +409,7 @@ class App:
             self.pill.configure(text="●  Kapatılıyor…")
             self.root.update_idletasks()
             self.engine.stop()
+        self.izleyici.durdur()
         if self.tray is not None:
             try:
                 self.tray.stop()
@@ -675,6 +681,14 @@ class App:
             box, text="Windows açılınca tepside başlat (her seferinde yönetici izni sormaz)",
             variable=self.auto_var, command=self.toggle_autostart)
         self.auto_cb.pack(anchor="w", pady=2)
+        self.izl_var = tk.BooleanVar(value=self.izleyici.calisiyor)
+        izl_row = ttk.Frame(box, style="Card.TFrame")
+        izl_row.pack(anchor="w", fill="x", pady=2)
+        ttk.Checkbutton(izl_row, text="Bağlantı izleyici: 1.1.1.1 ve 8.8.8.8'e ping atıp kesintileri "
+                                      "kaydet (loglar klasörü)",
+                        variable=self.izl_var, command=self.toggle_izleyici).pack(side="left")
+        ttk.Button(izl_row, text="Rapor (son 7 gün)", command=self.izleyici_raporu).pack(
+            side="right")
         self._bg(lambda: (lambda on: self.uiq.put(lambda: self.auto_var.set(on)))(
             ayarlar.autostart_enabled()))
         urow = ttk.Frame(box, style="Card.TFrame")
@@ -747,6 +761,39 @@ class App:
         ssid = self.marks.get(sel[0])[3:].rsplit("   (", 1)[0]
         self.settings.unmark_ssid(ssid)
         self.uiq.put(lambda: self._on_net(self.net))
+
+    # ------------------------------------------------------------ izleyici
+    def _izleyici_ac(self):
+        try:
+            self.izleyici.baslat()
+        except Exception as e:                  # izleyici hatası korumayı etkilemesin
+            dpi.log.error("Bağlantı izleyici başlatılamadı: %s", e)
+
+    def toggle_izleyici(self):
+        want = self.izl_var.get()
+        self.settings.set("izleyici", want)
+        if want:
+            if not self.izleyici_izinli:
+                dpi.log.info("--no-izleyici ile açıldı; ayar kaydedildi ama bu çalıştırmada "
+                             "izleyici kapalı.")
+                self.izl_var.set(False)
+                return
+            self._izleyici_ac()
+        else:
+            self._bg(self.izleyici.durdur)
+
+    def izleyici_raporu(self):
+        def work():
+            import datetime as dt
+            bit = dt.date.today()
+            try:
+                yol, _ = dpi.izleyici.rapor_yaz(dpi.LOGLAR_DIR, bit - dt.timedelta(days=6), bit)
+            except Exception as e:
+                dpi.log.error("Rapor oluşturulamadı: %s", e)
+                return
+            dpi.log.info("Bağlantı raporu: %s", yol)
+            os.startfile(yol)
+        self._bg(work)
 
     def toggle_autostart(self):
         want = self.auto_var.get()
