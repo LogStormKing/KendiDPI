@@ -1,0 +1,26 @@
+[workspace]
+resolver = "2"
+members = ["crates/core", "crates/server", "crates/client", "crates/ffi"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.80"
+license = "MIT"   # ana repo ile aynı
+
+[workspace.dependencies]
+kendi-core = { path = "crates/core" }
+kendi-server = { path = "crates/server" }
+kendi-client = { path = "crates/client" }
+# current_thread runtime: tek thread, boşta hiç uyanmaz. "rt-multi-thread" bilerek YOK.
+tokio = { version = "1", default-features = false, features = ["rt", "net", "io-util", "time", "sync", "macros", "signal"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "env-filter"] }
+thiserror = "2"
+
+[profile.release]
+opt-level = "s"     # mobil için küçük binary
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

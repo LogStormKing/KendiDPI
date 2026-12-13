@@ -1,0 +1,9 @@
+[package]
+name = "kendi-core"
+description = "Ortak tipler: hedef adres, ağ politikası, istatistik, ayarlar"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+thiserror.workspace = true
