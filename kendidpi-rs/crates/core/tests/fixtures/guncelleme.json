@@ -1,0 +1,4639 @@
+{
+"versions": [
+{
+"in": "v1.2",
+"out": [
+1,
+2,
+0
+]
+},
+{
+"in": "1.2.0",
+"out": [
+1,
+2,
+0
+]
+},
+{
+"in": "KendiDPI v1.10.3",
+"out": [
+1,
+10,
+3
+]
+},
+{
+"in": "",
+"out": [
+0,
+0,
+0
+]
+},
+{
+"in": "sürüm yok",
+"out": [
+0,
+0,
+0
+]
+},
+{
+"in": "1",
+"out": [
+1,
+0,
+0
+]
+},
+{
+"in": "1.2.3.4.5",
+"out": [
+1,
+2,
+3,
+4
+]
+},
+{
+"in": "v2.0-beta",
+"out": [
+2,
+0,
+0
+]
+},
+{
+"in": "1..2",
+"out": [
+1,
+0,
+0
+]
+},
+{
+"in": "1.2.",
+"out": [
+1,
+2,
+0
+]
+},
+{
+"in": ".5",
+"out": [
+5,
+0,
+0
+]
+},
+{
+"in": "x10.20y",
+"out": [
+10,
+20,
+0
+]
+},
+{
+"in": "007.08",
+"out": [
+7,
+8,
+0
+]
+},
+{
+"in": "v1.3.0\n",
+"out": [
+1,
+3,
+0
+]
+}
+],
+"newer": [
+{
+"a": "v1.3.0",
+"b": "v1.3.0",
+"out": false
+},
+{
+"a": "v1.3.0",
+"b": "1.2",
+"out": true
+},
+{
+"a": "v1.3.0",
+"b": "1.10",
+"out": false
+},
+{
+"a": "v1.3.0",
+"b": "1.9",
+"out": false
+},
+{
+"a": "v1.3.0",
+"b": "1.2.0.1",
+"out": true
+},
+{
+"a": "v1.3.0",
+"b": "",
+"out": true
+},
+{
+"a": "1.2",
+"b": "v1.3.0",
+"out": false
+},
+{
+"a": "1.2",
+"b": "1.2",
+"out": false
+},
+{
+"a": "1.2",
+"b": "1.10",
+"out": false
+},
+{
+"a": "1.2",
+"b": "1.9",
+"out": false
+},
+{
+"a": "1.2",
+"b": "1.2.0.1",
+"out": false
+},
+{
+"a": "1.2",
+"b": "",
+"out": true
+},
+{
+"a": "1.10",
+"b": "v1.3.0",
+"out": true
+},
+{
+"a": "1.10",
+"b": "1.2",
+"out": true
+},
+{
+"a": "1.10",
+"b": "1.10",
+"out": false
+},
+{
+"a": "1.10",
+"b": "1.9",
+"out": true
+},
+{
+"a": "1.10",
+"b": "1.2.0.1",
+"out": true
+},
+{
+"a": "1.10",
+"b": "",
+"out": true
+},
+{
+"a": "1.9",
+"b": "v1.3.0",
+"out": true
+},
+{
+"a": "1.9",
+"b": "1.2",
+"out": true
+},
+{
+"a": "1.9",
+"b": "1.10",
+"out": false
+},
+{
+"a": "1.9",
+"b": "1.9",
+"out": false
+},
+{
+"a": "1.9",
+"b": "1.2.0.1",
+"out": true
+},
+{
+"a": "1.9",
+"b": "",
+"out": true
+},
+{
+"a": "1.2.0.1",
+"b": "v1.3.0",
+"out": false
+},
+{
+"a": "1.2.0.1",
+"b": "1.2",
+"out": true
+},
+{
+"a": "1.2.0.1",
+"b": "1.10",
+"out": false
+},
+{
+"a": "1.2.0.1",
+"b": "1.9",
+"out": false
+},
+{
+"a": "1.2.0.1",
+"b": "1.2.0.1",
+"out": false
+},
+{
+"a": "1.2.0.1",
+"b": "",
+"out": true
+},
+{
+"a": "",
+"b": "v1.3.0",
+"out": false
+},
+{
+"a": "",
+"b": "1.2",
+"out": false
+},
+{
+"a": "",
+"b": "1.10",
+"out": false
+},
+{
+"a": "",
+"b": "1.9",
+"out": false
+},
+{
+"a": "",
+"b": "1.2.0.1",
+"out": false
+},
+{
+"a": "",
+"b": "",
+"out": false
+}
+],
+"releases": [
+{
+"in": {
+"tag_name": "v1.3.0",
+"draft": false,
+"prerelease": false,
+"html_url": "https://github.com/x/releases/tag/v1.3.0",
+"body": "  Yenilikler \n",
+"assets": [
+{
+"name": "KendiDPI.exe",
+"size": 5002,
+"browser_download_url": "https://github.com/LogStormKing/KendiDPI/releases/download/v1.3.0/KendiDPI.exe",
+"digest": "sha256:ABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABAB"
+},
+{
+"name": "Ayarlayici.exe",
+"size": 1,
+"browser_download_url": "https://github.com/LogStormKing/KendiDPI/releases/download/v1.3.0/Ayarlayici.exe"
+}
+]
+},
+"out": {
+"version": "1.3.0",
+"tag": "v1.3.0",
+"url": "https://github.com/LogStormKing/KendiDPI/releases/download/v1.3.0/KendiDPI.exe",
+"size": 5002,
+"sha256": "abababababababababababababababababababababababababababababababab",
+"sums_url": null,
+"notes": "Yenilikler",
+"page": "https://github.com/x/releases/tag/v1.3.0"
+}
+},
+{
+"in": {
+"tag_name": "v1.3.0",
+"draft": true,
+"prerelease": false,
+"html_url": "https://github.com/x/releases/tag/v1.3.0",
+"body": "  Yenilikler \n",
+"assets": [
+{
+"name": "KendiDPI.exe",
+"size": 5002,
+"browser_download_url": "https://github.com/LogStormKing/KendiDPI/releases/download/v1.3.0/KendiDPI.exe",
+"digest": "sha256:ABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABAB"
+},
+{
+"name": "Ayarlayici.exe",
+"size": 1,
+"browser_download_url": "https://github.com/LogStormKing/KendiDPI/releases/download/v1.3.0/Ayarlayici.exe"
+}
+]
+},
+"out": null
+},
+{
+"in": {
+"tag_name": "v1.3.0",
+"draft": false,
+"prerelease": 1,
+"html_url": "https://github.com/x/releases/tag/v1.3.0",
+"body": "  Yenilikler \n",
+"assets": [
+{
+"name": "KendiDPI.exe",
+"size": 5002,
+"browser_download_url": "https://github.com/LogStormKing/KendiDPI/releases/download/v1.3.0/KendiDPI.exe",
+"digest": "sha256:ABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABAB"
+},
+{
+"name": "Ayarlayici.exe",
+"size": 1,
+"browser_download_url": "https://github.com/LogStormKing/KendiDPI/releases/download/v1.3.0/Ayarlayici.exe"
+}
+]
+},
+"out": null
+},
+{
+"in": {
+"tag_name": "v1.3.0",
+"draft": false,
+"prerelease": 0,
+"html_url": "https://github.com/x/releases/tag/v1.3.0",
+"body": "  Yenilikler \n",
+"assets": [
+{
+"name": "KendiDPI.exe",
+"size": 5002,
+"browser_download_url": "https://github.com/LogStormKing/KendiDPI/releases/download/v1.3.0/KendiDPI.exe",
+"digest": "sha256:ABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABAB"
+},
+{
+"name": "Ayarlayici.exe",
+"size": 1,
+"browser_download_url": "https://github.com/LogStormKing/KendiDPI/releases/download/v1.3.0/Ayarlayici.exe"
+}
+]
+},
+"out": {
+"version": "1.3.0",
+"tag": "v1.3.0",
+"url": "https://github.com/LogStormKing/KendiDPI/releases/download/v1.3.0/KendiDPI.exe",
+"size": 5002,
+"sha256": "abababababababababababababababababababababababababababababababab",
+"sums_url": null,
+"notes": "Yenilikler",
+"page": "https://github.com/x/releases/tag/v1.3.0"
+}
+},
+{
+"in": {
+"tag_name": "son",
+"draft": false,
+"prerelease": false,
+"html_url": "https://github.com/x/releases/tag/v1.3.0",
+"body": "  Yenilikler \n",
+"assets": [
+{
+"name": "KendiDPI.exe",
+"size": 5002,
+"browser_download_url": "https://github.com/LogStormKing/KendiDPI/releases/download/v1.3.0/KendiDPI.exe",
+"digest": "sha256:ABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABAB"
+},
+{
+"name": "Ayarlayici.exe",
+"size": 1,
+"browser_download_url": "https://github.com/LogStormKing/KendiDPI/releases/download/v1.3.0/Ayarlayici.exe"
+}
+]
+},
+"out": null
+},
+{
+"in": {
+"tag_name": null,
+"draft": false,
+"prerelease": false,
+"html_url": "https://github.com/x/releases/tag/v1.3.0",
+"body": "  Yenilikler \n",
+"assets": [
+{
+"name": "KendiDPI.exe",
+"size": 5002,
+"browser_download_url": "https://github.com/LogStormKing/KendiDPI/releases/download/v1.3.0/KendiDPI.exe",
+"digest": "sha256:ABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABAB"
+},
+{
+"name": "Ayarlayici.exe",
+"size": 1,
+"browser_download_url": "https://github.com/LogStormKing/KendiDPI/releases/download/v1.3.0/Ayarlayici.exe"
+}
+]
+},
+"out": null
+},
+{
+"in": {
+"tag_name": 1.4,
+"draft": false,
+"prerelease": false,
+"html_url": "https://github.com/x/releases/tag/v1.3.0",
+"body": "  Yenilikler \n",
+"assets": [
+{
+"name": "KendiDPI.exe",
+"size": 5002,
+"browser_download_url": "https://github.com/LogStormKing/KendiDPI/releases/download/v1.3.0/KendiDPI.exe",
+"digest": "sha256:ABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABAB"
+},
+{
+"name": "Ayarlayici.exe",
+"size": 1,
+"browser_download_url": "https://github.com/LogStormKing/KendiDPI/releases/download/v1.3.0/Ayarlayici.exe"
+}
+]
+},
+"out": {
+"version": "1.4.0",
+"tag": "1.4",
+"url": "https://github.com/LogStormKing/KendiDPI/releases/download/v1.3.0/KendiDPI.exe",
+"size": 5002,
+"sha256": "abababababababababababababababababababababababababababababababab",
+"sums_url": null,
+"notes": "Yenilikler",
+"page": "https://github.com/x/releases/tag/v1.3.0"
+}
+},
+{
+"in": {},
+"out": null
+},
+{
+"in": null,
+"out": null
+},
+{
+"in": [],
+"out": null
+},
+{
+"in": {
+"tag_name": "v1.3.0",
+"draft": false,
+"prerelease": false,
+"html_url": "https://github.com/x/releases/tag/v1.3.0",
+"body": "şşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşş",
+"assets": [
+{
+"name": "KendiDPI.exe",
+"size": 5002,
+"browser_download_url": "https://github.com/LogStormKing/KendiDPI/releases/download/v1.3.0/KendiDPI.exe",
+"digest": "sha256:ABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABAB"
+},
+{
+"name": "Ayarlayici.exe",
+"size": 1,
+"browser_download_url": "https://github.com/LogStormKing/KendiDPI/releases/download/v1.3.0/Ayarlayici.exe"
+}
+]
+},
+"out": {
+"version": "1.3.0",
+"tag": "v1.3.0",
+"url": "https://github.com/LogStormKing/KendiDPI/releases/download/v1.3.0/KendiDPI.exe",
+"size": 5002,
+"sha256": "abababababababababababababababababababababababababababababababab",
+"sums_url": null,
+"notes": "şşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşşş",
+"page": "https://github.com/x/releases/tag/v1.3.0"
+}
+},
+{
+"in": {
+"tag_name": "v1.3.0",
+"draft": false,
+"prerelease": false,
+"html_url": "https://github.com/x/releases/tag/v1.3.0",
+"body": null,
+"assets": [
+{
+"name": "KendiDPI.exe",
+"size": 5002,
+"browser_download_url": "https://github.com/LogStormKing/KendiDPI/releases/download/v1.3.0/KendiDPI.exe",
+"digest": "sha256:ABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABAB"
+},
+{
+"name": "Ayarlayici.exe",
+"size": 1,
+"browser_download_url": "https://github.com/LogStormKing/KendiDPI/releases/download/v1.3.0/Ayarlayici.exe"
+}
+]
+},
+"out": {
+"version": "1.3.0",
+"tag": "v1.3.0",
+"url": "https://github.com/LogStormKing/KendiDPI/releases/download/v1.3.0/KendiDPI.exe",
+"size": 5002,
+"sha256": "abababababababababababababababababababababababababababababababab",
+"sums_url": null,
+"notes": "",
+"page": "https://github.com/x/releases/tag/v1.3.0"
+}
+},
+{
+"in": {
+"tag_name": "v1.3.0",
+"draft": false,
+"prerelease": false,
+"html_url": "https://github.com/x/releases/tag/v1.3.0",
+"body": "  Yenilikler \n",
+"assets": null
+},
+"out": null
+},
+{
+"in": {
+"tag_name": "v1.3.0",
+"draft": false,
+"prerelease": false,
+"html_url": "https://github.com/x/releases/tag/v1.3.0",
+"body": "  Yenilikler \n",
+"assets": []
+},
+"out": null
+},
+{
+"in": {
+"tag_name": "v1.3.0",
+"draft": false,
+"prerelease": false,
+"html_url": null,
+"body": "  Yenilikler \n",
+"assets": [
+{
+"name": "KendiDPI.exe",
+"size": 5002,
+"browser_download_url": "https://github.com/LogStormKing/KendiDPI/releases/download/v1.3.0/KendiDPI.exe",
+"digest": "sha256:ABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABAB"
+},
+{
+"name": "Ayarlayici.exe",
+"size": 1,
+"browser_download_url": "https://github.com/LogStormKing/KendiDPI/releases/download/v1.3.0/Ayarlayici.exe"
+}
+]
+},
+"out": {
+"version": "1.3.0",
+"tag": "v1.3.0",
+"url": "https://github.com/LogStormKing/KendiDPI/releases/download/v1.3.0/KendiDPI.exe",
+"size": 5002,
+"sha256": "abababababababababababababababababababababababababababababababab",
+"sums_url": null,
+"notes": "Yenilikler",
+"page": ""
+}
+},
+{
+"in": {
+"tag_name": "v1.3.0",
+"draft": false,
+"prerelease": false,
+"html_url": "https://github.com/x/releases/tag/v1.3.0",
+"body": "  Yenilikler \n",
+"assets": [
+{
+"name": "KendiDPI.exe",
+"size": 5002,
+"browser_download_url": "https://kotu.example/KendiDPI.exe",
+"digest": "sha256:ABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABAB"
+},
+{
+"name": "Ayarlayici.exe",
+"size": 1,
+"browser_download_url": "https://github.com/LogStormKing/KendiDPI/releases/download/v1.3.0/Ayarlayici.exe"
+}
+]
+},
+"out": null
+},
+{
+"in": {
+"tag_name": "v1.3.0",
+"draft": false,
+"prerelease": false,
+"html_url": "https://github.com/x/releases/tag/v1.3.0",
+"body": "  Yenilikler \n",
+"assets": [
+{
+"name": "KendiDPI.exe",
+"size": 5002,
+"browser_download_url": "https://github.com/LogStormKing/KendiDPI/releases/download/v1.3.0/KendiDPI.exe"
+},
+{
+"name": "Ayarlayici.exe",
+"size": 1,
+"browser_download_url": "https://github.com/LogStormKing/KendiDPI/releases/download/v1.3.0/Ayarlayici.exe"
+}
+]
+},
+"out": null
+},
+{
+"in": {
+"tag_name": "v1.3.0",
+"draft": false,
+"prerelease": false,
+"html_url": "https://github.com/x/releases/tag/v1.3.0",
+"body": "  Yenilikler \n",
+"assets": [
+{
+"name": "KendiDPI.exe",
+"size": 5002,
+"browser_download_url": "https://github.com/LogStormKing/KendiDPI/releases/download/v1.3.0/KendiDPI.exe"
+},
+{
+"name": "Ayarlayici.exe",
+"size": 1,
+"browser_download_url": "https://github.com/LogStormKing/KendiDPI/releases/download/v1.3.0/Ayarlayici.exe"
+},
+{
+"name": "SHA256SUMS.txt",
+"browser_download_url": "https://github.com/LogStormKing/KendiDPI/releases/download/v1.3.0/SHA256SUMS.txt"
+}
+]
+},
+"out": {
+"version": "1.3.0",
+"tag": "v1.3.0",
+"url": "https://github.com/LogStormKing/KendiDPI/releases/download/v1.3.0/KendiDPI.exe",
+"size": 5002,
+"sha256": null,
+"sums_url": "https://github.com/LogStormKing/KendiDPI/releases/download/v1.3.0/SHA256SUMS.txt",
+"notes": "Yenilikler",
+"page": "https://github.com/x/releases/tag/v1.3.0"
+}
+},
+{
+"in": {
+"tag_name": "v1.3.0",
+"draft": false,
+"prerelease": false,
+"html_url": "https://github.com/x/releases/tag/v1.3.0",
+"body": "  Yenilikler \n",
+"assets": [
+{
+"name": "KendiDPI.exe",
+"size": 5002,
+"browser_download_url": "https://github.com/LogStormKing/KendiDPI/releases/download/v1.3.0/KendiDPI.exe",
+"digest": "sha256:zzz"
+},
+{
+"name": "Ayarlayici.exe",
+"size": 1,
+"browser_download_url": "https://github.com/LogStormKing/KendiDPI/releases/download/v1.3.0/Ayarlayici.exe"
+}
+]
+},
+"out": null
+},
+{
+"in": {
+"tag_name": "v1.3.0",
+"draft": false,
+"prerelease": false,
+"html_url": "https://github.com/x/releases/tag/v1.3.0",
+"body": "  Yenilikler \n",
+"assets": [
+{
+"name": "KendiDPI.exe",
+"size": 5002,
+"browser_download_url": "https://github.com/LogStormKing/KendiDPI/releases/download/v1.3.0/KendiDPI.exe",
+"digest": "md5:abababababababababababababababababababababababababababababababab"
+},
+{
+"name": "Ayarlayici.exe",
+"size": 1,
+"browser_download_url": "https://github.com/LogStormKing/KendiDPI/releases/download/v1.3.0/Ayarlayici.exe"
+}
+]
+},
+"out": null
+},
+{
+"in": {
+"tag_name": "v1.3.0",
+"draft": false,
+"prerelease": false,
+"html_url": "https://github.com/x/releases/tag/v1.3.0",
+"body": "  Yenilikler \n",
+"assets": [
+{
+"name": "KendiDPI.exe",
+"size": 5002,
+"browser_download_url": "https://github.com/LogStormKing/KendiDPI/releases/download/v1.3.0/KendiDPI.exe"
+},
+{
+"name": "Ayarlayici.exe",
+"size": 1,
+"browser_download_url": "https://github.com/LogStormKing/KendiDPI/releases/download/v1.3.0/Ayarlayici.exe"
+},
+{
+"name": "SHA256SUMS.txt",
+"browser_download_url": "http://x/SHA256SUMS.txt"
+}
+]
+},
+"out": null
+},
+{
+"in": {
+"tag_name": "v1.3.0",
+"draft": false,
+"prerelease": false,
+"html_url": "https://github.com/x/releases/tag/v1.3.0",
+"body": "  Yenilikler \n",
+"assets": [
+{
+"name": "KendiDPI.exe",
+"size": "77",
+"browser_download_url": "https://github.com/LogStormKing/KendiDPI/releases/download/v1.3.0/KendiDPI.exe",
+"digest": "sha256:ABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABAB"
+},
+{
+"name": "Ayarlayici.exe",
+"size": 1,
+"browser_download_url": "https://github.com/LogStormKing/KendiDPI/releases/download/v1.3.0/Ayarlayici.exe"
+}
+]
+},
+"out": {
+"version": "1.3.0",
+"tag": "v1.3.0",
+"url": "https://github.com/LogStormKing/KendiDPI/releases/download/v1.3.0/KendiDPI.exe",
+"size": 77,
+"sha256": "abababababababababababababababababababababababababababababababab",
+"sums_url": null,
+"notes": "Yenilikler",
+"page": "https://github.com/x/releases/tag/v1.3.0"
+}
+},
+{
+"in": {
+"tag_name": "v1.3.0",
+"draft": false,
+"prerelease": false,
+"html_url": "https://github.com/x/releases/tag/v1.3.0",
+"body": "  Yenilikler \n",
+"assets": [
+{
+"name": "KendiDPI.exe",
+"size": 12.9,
+"browser_download_url": "https://github.com/LogStormKing/KendiDPI/releases/download/v1.3.0/KendiDPI.exe",
+"digest": "sha256:ABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABAB"
+},
+{
+"name": "Ayarlayici.exe",
+"size": 1,
+"browser_download_url": "https://github.com/LogStormKing/KendiDPI/releases/download/v1.3.0/Ayarlayici.exe"
+}
+]
+},
+"out": {
+"version": "1.3.0",
+"tag": "v1.3.0",
+"url": "https://github.com/LogStormKing/KendiDPI/releases/download/v1.3.0/KendiDPI.exe",
+"size": 12,
+"sha256": "abababababababababababababababababababababababababababababababab",
+"sums_url": null,
+"notes": "Yenilikler",
+"page": "https://github.com/x/releases/tag/v1.3.0"
+}
+},
+{
+"in": {
+"tag_name": "v1.3.0",
+"draft": false,
+"prerelease": false,
+"html_url": "https://github.com/x/releases/tag/v1.3.0",
+"body": "  Yenilikler \n",
+"assets": [
+{
+"name": "KendiDPI.exe",
+"size": 5002,
+"browser_download_url": "https://github.com/LogStormKing/KendiDPI/releases/download/v1.3.0/KendiDPI.exe",
+"digest": "sha256:ABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABAB"
+},
+{
+"name": "Ayarlayici.exe",
+"size": 1,
+"browser_download_url": "https://github.com/LogStormKing/KendiDPI/releases/download/v1.3.0/Ayarlayici.exe"
+},
+{
+"name": "KendiDPI.exe",
+"size": 9,
+"browser_download_url": "https://github.com/LogStormKing/KendiDPI/releases/download/v1.3.0/KendiDPI.exe",
+"digest": "sha256:ABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABAB"
+}
+]
+},
+"out": {
+"version": "1.3.0",
+"tag": "v1.3.0",
+"url": "https://github.com/LogStormKing/KendiDPI/releases/download/v1.3.0/KendiDPI.exe",
+"size": 9,
+"sha256": "abababababababababababababababababababababababababababababababab",
+"sums_url": null,
+"notes": "Yenilikler",
+"page": "https://github.com/x/releases/tag/v1.3.0"
+}
+},
+{
+"in": {
+"tag_name": "v1.3.0",
+"draft": false,
+"prerelease": false,
+"html_url": "https://github.com/x/releases/tag/v1.3.0",
+"body": "  Yenilikler \n",
+"assets": [
+{
+"name": "KendiDPI.exe",
+"size": 5002,
+"browser_download_url": "https://github.com/LogStormKing/KendiDPI/releases/download/v1.3.0/KendiDPI.exe",
+"digest": "SHA256:abababababababababababababababababababababababababababababababab"
+},
+{
+"name": "Ayarlayici.exe",
+"size": 1,
+"browser_download_url": "https://github.com/LogStormKing/KendiDPI/releases/download/v1.3.0/Ayarlayici.exe"
+}
+]
+},
+"out": {
+"version": "1.3.0",
+"tag": "v1.3.0",
+"url": "https://github.com/LogStormKing/KendiDPI/releases/download/v1.3.0/KendiDPI.exe",
+"size": 5002,
+"sha256": "abababababababababababababababababababababababababababababababab",
+"sums_url": null,
+"notes": "Yenilikler",
+"page": "https://github.com/x/releases/tag/v1.3.0"
+}
+}
+],
+"sums": [
+{
+"in": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa  Ayarlayici.exe\nABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABAB *KendiDPI.exe\n",
+"out": "abababababababababababababababababababababababababababababababab"
+},
+{
+"in": "bozuk satır\n",
+"out": null
+},
+{
+"in": "  abababababababababababababababababababababababababababababababab\tdist/KendiDPI.exe  \r\n",
+"out": "abababababababababababababababababababababababababababababababab"
+},
+{
+"in": "ababababababababababababababababababababababababababababababababKendiDPI.exe",
+"out": null
+},
+{
+"in": "abababababababababababababababababababababababababababababababab0 KendiDPI.exe",
+"out": null
+},
+{
+"in": "abababababababababababababababababababababababababababababababab C:\\x\\KendiDPI.exe",
+"out": "abababababababababababababababababababababababababababababababab"
+},
+{
+"in": "abababababababababababababababababababababababababababababababab *",
+"out": null
+},
+{
+"in": "abababababababababababababababababababababababababababababababab  KendiDPI.exe.bak\ncccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc  KendiDPI.exe",
+"out": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+}
+],
+"offer": [
+{
+"local": "1.2",
+"skip": "",
+"snooze": 0.0,
+"manual": false,
+"out": true
+},
+{
+"local": "1.2",
+"skip": "",
+"snooze": 0.0,
+"manual": true,
+"out": true
+},
+{
+"local": "1.2",
+"skip": "",
+"snooze": 1000.0,
+"manual": false,
+"out": true
+},
+{
+"local": "1.2",
+"skip": "",
+"snooze": 1000.0,
+"manual": true,
+"out": true
+},
+{
+"local": "1.2",
+"skip": "",
+"snooze": 1060.0,
+"manual": false,
+"out": false
+},
+{
+"local": "1.2",
+"skip": "",
+"snooze": 1060.0,
+"manual": true,
+"out": true
+},
+{
+"local": "1.2",
+"skip": "1.3.0",
+"snooze": 0.0,
+"manual": false,
+"out": false
+},
+{
+"local": "1.2",
+"skip": "1.3.0",
+"snooze": 0.0,
+"manual": true,
+"out": true
+},
+{
+"local": "1.2",
+"skip": "1.3.0",
+"snooze": 1000.0,
+"manual": false,
+"out": false
+},
+{
+"local": "1.2",
+"skip": "1.3.0",
+"snooze": 1000.0,
+"manual": true,
+"out": true
+},
+{
+"local": "1.2",
+"skip": "1.3.0",
+"snooze": 1060.0,
+"manual": false,
+"out": false
+},
+{
+"local": "1.2",
+"skip": "1.3.0",
+"snooze": 1060.0,
+"manual": true,
+"out": true
+},
+{
+"local": "1.2",
+"skip": "v1.3",
+"snooze": 0.0,
+"manual": false,
+"out": false
+},
+{
+"local": "1.2",
+"skip": "v1.3",
+"snooze": 0.0,
+"manual": true,
+"out": true
+},
+{
+"local": "1.2",
+"skip": "v1.3",
+"snooze": 1000.0,
+"manual": false,
+"out": false
+},
+{
+"local": "1.2",
+"skip": "v1.3",
+"snooze": 1000.0,
+"manual": true,
+"out": true
+},
+{
+"local": "1.2",
+"skip": "v1.3",
+"snooze": 1060.0,
+"manual": false,
+"out": false
+},
+{
+"local": "1.2",
+"skip": "v1.3",
+"snooze": 1060.0,
+"manual": true,
+"out": true
+},
+{
+"local": "1.2",
+"skip": "1.2.5",
+"snooze": 0.0,
+"manual": false,
+"out": true
+},
+{
+"local": "1.2",
+"skip": "1.2.5",
+"snooze": 0.0,
+"manual": true,
+"out": true
+},
+{
+"local": "1.2",
+"skip": "1.2.5",
+"snooze": 1000.0,
+"manual": false,
+"out": true
+},
+{
+"local": "1.2",
+"skip": "1.2.5",
+"snooze": 1000.0,
+"manual": true,
+"out": true
+},
+{
+"local": "1.2",
+"skip": "1.2.5",
+"snooze": 1060.0,
+"manual": false,
+"out": false
+},
+{
+"local": "1.2",
+"skip": "1.2.5",
+"snooze": 1060.0,
+"manual": true,
+"out": true
+},
+{
+"local": "1.3",
+"skip": "",
+"snooze": 0.0,
+"manual": false,
+"out": false
+},
+{
+"local": "1.3",
+"skip": "",
+"snooze": 0.0,
+"manual": true,
+"out": false
+},
+{
+"local": "1.3",
+"skip": "",
+"snooze": 1000.0,
+"manual": false,
+"out": false
+},
+{
+"local": "1.3",
+"skip": "",
+"snooze": 1000.0,
+"manual": true,
+"out": false
+},
+{
+"local": "1.3",
+"skip": "",
+"snooze": 1060.0,
+"manual": false,
+"out": false
+},
+{
+"local": "1.3",
+"skip": "",
+"snooze": 1060.0,
+"manual": true,
+"out": false
+},
+{
+"local": "1.3",
+"skip": "1.3.0",
+"snooze": 0.0,
+"manual": false,
+"out": false
+},
+{
+"local": "1.3",
+"skip": "1.3.0",
+"snooze": 0.0,
+"manual": true,
+"out": false
+},
+{
+"local": "1.3",
+"skip": "1.3.0",
+"snooze": 1000.0,
+"manual": false,
+"out": false
+},
+{
+"local": "1.3",
+"skip": "1.3.0",
+"snooze": 1000.0,
+"manual": true,
+"out": false
+},
+{
+"local": "1.3",
+"skip": "1.3.0",
+"snooze": 1060.0,
+"manual": false,
+"out": false
+},
+{
+"local": "1.3",
+"skip": "1.3.0",
+"snooze": 1060.0,
+"manual": true,
+"out": false
+},
+{
+"local": "1.3",
+"skip": "v1.3",
+"snooze": 0.0,
+"manual": false,
+"out": false
+},
+{
+"local": "1.3",
+"skip": "v1.3",
+"snooze": 0.0,
+"manual": true,
+"out": false
+},
+{
+"local": "1.3",
+"skip": "v1.3",
+"snooze": 1000.0,
+"manual": false,
+"out": false
+},
+{
+"local": "1.3",
+"skip": "v1.3",
+"snooze": 1000.0,
+"manual": true,
+"out": false
+},
+{
+"local": "1.3",
+"skip": "v1.3",
+"snooze": 1060.0,
+"manual": false,
+"out": false
+},
+{
+"local": "1.3",
+"skip": "v1.3",
+"snooze": 1060.0,
+"manual": true,
+"out": false
+},
+{
+"local": "1.3",
+"skip": "1.2.5",
+"snooze": 0.0,
+"manual": false,
+"out": false
+},
+{
+"local": "1.3",
+"skip": "1.2.5",
+"snooze": 0.0,
+"manual": true,
+"out": false
+},
+{
+"local": "1.3",
+"skip": "1.2.5",
+"snooze": 1000.0,
+"manual": false,
+"out": false
+},
+{
+"local": "1.3",
+"skip": "1.2.5",
+"snooze": 1000.0,
+"manual": true,
+"out": false
+},
+{
+"local": "1.3",
+"skip": "1.2.5",
+"snooze": 1060.0,
+"manual": false,
+"out": false
+},
+{
+"local": "1.3",
+"skip": "1.2.5",
+"snooze": 1060.0,
+"manual": true,
+"out": false
+},
+{
+"local": "1.3.0",
+"skip": "",
+"snooze": 0.0,
+"manual": false,
+"out": false
+},
+{
+"local": "1.3.0",
+"skip": "",
+"snooze": 0.0,
+"manual": true,
+"out": false
+},
+{
+"local": "1.3.0",
+"skip": "",
+"snooze": 1000.0,
+"manual": false,
+"out": false
+},
+{
+"local": "1.3.0",
+"skip": "",
+"snooze": 1000.0,
+"manual": true,
+"out": false
+},
+{
+"local": "1.3.0",
+"skip": "",
+"snooze": 1060.0,
+"manual": false,
+"out": false
+},
+{
+"local": "1.3.0",
+"skip": "",
+"snooze": 1060.0,
+"manual": true,
+"out": false
+},
+{
+"local": "1.3.0",
+"skip": "1.3.0",
+"snooze": 0.0,
+"manual": false,
+"out": false
+},
+{
+"local": "1.3.0",
+"skip": "1.3.0",
+"snooze": 0.0,
+"manual": true,
+"out": false
+},
+{
+"local": "1.3.0",
+"skip": "1.3.0",
+"snooze": 1000.0,
+"manual": false,
+"out": false
+},
+{
+"local": "1.3.0",
+"skip": "1.3.0",
+"snooze": 1000.0,
+"manual": true,
+"out": false
+},
+{
+"local": "1.3.0",
+"skip": "1.3.0",
+"snooze": 1060.0,
+"manual": false,
+"out": false
+},
+{
+"local": "1.3.0",
+"skip": "1.3.0",
+"snooze": 1060.0,
+"manual": true,
+"out": false
+},
+{
+"local": "1.3.0",
+"skip": "v1.3",
+"snooze": 0.0,
+"manual": false,
+"out": false
+},
+{
+"local": "1.3.0",
+"skip": "v1.3",
+"snooze": 0.0,
+"manual": true,
+"out": false
+},
+{
+"local": "1.3.0",
+"skip": "v1.3",
+"snooze": 1000.0,
+"manual": false,
+"out": false
+},
+{
+"local": "1.3.0",
+"skip": "v1.3",
+"snooze": 1000.0,
+"manual": true,
+"out": false
+},
+{
+"local": "1.3.0",
+"skip": "v1.3",
+"snooze": 1060.0,
+"manual": false,
+"out": false
+},
+{
+"local": "1.3.0",
+"skip": "v1.3",
+"snooze": 1060.0,
+"manual": true,
+"out": false
+},
+{
+"local": "1.3.0",
+"skip": "1.2.5",
+"snooze": 0.0,
+"manual": false,
+"out": false
+},
+{
+"local": "1.3.0",
+"skip": "1.2.5",
+"snooze": 0.0,
+"manual": true,
+"out": false
+},
+{
+"local": "1.3.0",
+"skip": "1.2.5",
+"snooze": 1000.0,
+"manual": false,
+"out": false
+},
+{
+"local": "1.3.0",
+"skip": "1.2.5",
+"snooze": 1000.0,
+"manual": true,
+"out": false
+},
+{
+"local": "1.3.0",
+"skip": "1.2.5",
+"snooze": 1060.0,
+"manual": false,
+"out": false
+},
+{
+"local": "1.3.0",
+"skip": "1.2.5",
+"snooze": 1060.0,
+"manual": true,
+"out": false
+},
+{
+"local": "v2",
+"skip": "",
+"snooze": 0.0,
+"manual": false,
+"out": false
+},
+{
+"local": "v2",
+"skip": "",
+"snooze": 0.0,
+"manual": true,
+"out": false
+},
+{
+"local": "v2",
+"skip": "",
+"snooze": 1000.0,
+"manual": false,
+"out": false
+},
+{
+"local": "v2",
+"skip": "",
+"snooze": 1000.0,
+"manual": true,
+"out": false
+},
+{
+"local": "v2",
+"skip": "",
+"snooze": 1060.0,
+"manual": false,
+"out": false
+},
+{
+"local": "v2",
+"skip": "",
+"snooze": 1060.0,
+"manual": true,
+"out": false
+},
+{
+"local": "v2",
+"skip": "1.3.0",
+"snooze": 0.0,
+"manual": false,
+"out": false
+},
+{
+"local": "v2",
+"skip": "1.3.0",
+"snooze": 0.0,
+"manual": true,
+"out": false
+},
+{
+"local": "v2",
+"skip": "1.3.0",
+"snooze": 1000.0,
+"manual": false,
+"out": false
+},
+{
+"local": "v2",
+"skip": "1.3.0",
+"snooze": 1000.0,
+"manual": true,
+"out": false
+},
+{
+"local": "v2",
+"skip": "1.3.0",
+"snooze": 1060.0,
+"manual": false,
+"out": false
+},
+{
+"local": "v2",
+"skip": "1.3.0",
+"snooze": 1060.0,
+"manual": true,
+"out": false
+},
+{
+"local": "v2",
+"skip": "v1.3",
+"snooze": 0.0,
+"manual": false,
+"out": false
+},
+{
+"local": "v2",
+"skip": "v1.3",
+"snooze": 0.0,
+"manual": true,
+"out": false
+},
+{
+"local": "v2",
+"skip": "v1.3",
+"snooze": 1000.0,
+"manual": false,
+"out": false
+},
+{
+"local": "v2",
+"skip": "v1.3",
+"snooze": 1000.0,
+"manual": true,
+"out": false
+},
+{
+"local": "v2",
+"skip": "v1.3",
+"snooze": 1060.0,
+"manual": false,
+"out": false
+},
+{
+"local": "v2",
+"skip": "v1.3",
+"snooze": 1060.0,
+"manual": true,
+"out": false
+},
+{
+"local": "v2",
+"skip": "1.2.5",
+"snooze": 0.0,
+"manual": false,
+"out": false
+},
+{
+"local": "v2",
+"skip": "1.2.5",
+"snooze": 0.0,
+"manual": true,
+"out": false
+},
+{
+"local": "v2",
+"skip": "1.2.5",
+"snooze": 1000.0,
+"manual": false,
+"out": false
+},
+{
+"local": "v2",
+"skip": "1.2.5",
+"snooze": 1000.0,
+"manual": true,
+"out": false
+},
+{
+"local": "v2",
+"skip": "1.2.5",
+"snooze": 1060.0,
+"manual": false,
+"out": false
+},
+{
+"local": "v2",
+"skip": "1.2.5",
+"snooze": 1060.0,
+"manual": true,
+"out": false
+}
+],
+"verdicts": [
+{
+"in": [
+false,
+false,
+null,
+null,
+false,
+null
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+false,
+null,
+null,
+false,
+""
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+false,
+null,
+null,
+false,
+"2,sni ters"
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+false,
+null,
+null,
+true,
+null
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+false,
+null,
+null,
+true,
+""
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+false,
+null,
+null,
+true,
+"2,sni ters"
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+false,
+null,
+false,
+false,
+null
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+false,
+null,
+false,
+false,
+""
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+false,
+null,
+false,
+false,
+"2,sni ters"
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+false,
+null,
+false,
+true,
+null
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+false,
+null,
+false,
+true,
+""
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+false,
+null,
+false,
+true,
+"2,sni ters"
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+false,
+null,
+true,
+false,
+null
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+false,
+null,
+true,
+false,
+""
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+false,
+null,
+true,
+false,
+"2,sni ters"
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+false,
+null,
+true,
+true,
+null
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+false,
+null,
+true,
+true,
+""
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+false,
+null,
+true,
+true,
+"2,sni ters"
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+false,
+false,
+null,
+false,
+null
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+false,
+false,
+null,
+false,
+""
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+false,
+false,
+null,
+false,
+"2,sni ters"
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+false,
+false,
+null,
+true,
+null
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+false,
+false,
+null,
+true,
+""
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+false,
+false,
+null,
+true,
+"2,sni ters"
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+false,
+false,
+false,
+false,
+null
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+false,
+false,
+false,
+false,
+""
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+false,
+false,
+false,
+false,
+"2,sni ters"
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+false,
+false,
+false,
+true,
+null
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+false,
+false,
+false,
+true,
+""
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+false,
+false,
+false,
+true,
+"2,sni ters"
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+false,
+false,
+true,
+false,
+null
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+false,
+false,
+true,
+false,
+""
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+false,
+false,
+true,
+false,
+"2,sni ters"
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+false,
+false,
+true,
+true,
+null
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+false,
+false,
+true,
+true,
+""
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+false,
+false,
+true,
+true,
+"2,sni ters"
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+false,
+true,
+null,
+false,
+null
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+false,
+true,
+null,
+false,
+""
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+false,
+true,
+null,
+false,
+"2,sni ters"
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+false,
+true,
+null,
+true,
+null
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+false,
+true,
+null,
+true,
+""
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+false,
+true,
+null,
+true,
+"2,sni ters"
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+false,
+true,
+false,
+false,
+null
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+false,
+true,
+false,
+false,
+""
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+false,
+true,
+false,
+false,
+"2,sni ters"
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+false,
+true,
+false,
+true,
+null
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+false,
+true,
+false,
+true,
+""
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+false,
+true,
+false,
+true,
+"2,sni ters"
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+false,
+true,
+true,
+false,
+null
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+false,
+true,
+true,
+false,
+""
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+false,
+true,
+true,
+false,
+"2,sni ters"
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+false,
+true,
+true,
+true,
+null
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+false,
+true,
+true,
+true,
+""
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+false,
+true,
+true,
+true,
+"2,sni ters"
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+true,
+null,
+null,
+false,
+null
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+true,
+null,
+null,
+false,
+""
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+true,
+null,
+null,
+false,
+"2,sni ters"
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+true,
+null,
+null,
+true,
+null
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+true,
+null,
+null,
+true,
+""
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+true,
+null,
+null,
+true,
+"2,sni ters"
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+true,
+null,
+false,
+false,
+null
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+true,
+null,
+false,
+false,
+""
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+true,
+null,
+false,
+false,
+"2,sni ters"
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+true,
+null,
+false,
+true,
+null
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+true,
+null,
+false,
+true,
+""
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+true,
+null,
+false,
+true,
+"2,sni ters"
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+true,
+null,
+true,
+false,
+null
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+true,
+null,
+true,
+false,
+""
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+true,
+null,
+true,
+false,
+"2,sni ters"
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+true,
+null,
+true,
+true,
+null
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+true,
+null,
+true,
+true,
+""
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+true,
+null,
+true,
+true,
+"2,sni ters"
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+true,
+false,
+null,
+false,
+null
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+true,
+false,
+null,
+false,
+""
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+true,
+false,
+null,
+false,
+"2,sni ters"
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+true,
+false,
+null,
+true,
+null
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+true,
+false,
+null,
+true,
+""
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+true,
+false,
+null,
+true,
+"2,sni ters"
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+true,
+false,
+false,
+false,
+null
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+true,
+false,
+false,
+false,
+""
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+true,
+false,
+false,
+false,
+"2,sni ters"
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+true,
+false,
+false,
+true,
+null
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+true,
+false,
+false,
+true,
+""
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+true,
+false,
+false,
+true,
+"2,sni ters"
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+true,
+false,
+true,
+false,
+null
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+true,
+false,
+true,
+false,
+""
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+true,
+false,
+true,
+false,
+"2,sni ters"
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+true,
+false,
+true,
+true,
+null
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+true,
+false,
+true,
+true,
+""
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+true,
+false,
+true,
+true,
+"2,sni ters"
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+true,
+true,
+null,
+false,
+null
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+true,
+true,
+null,
+false,
+""
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+true,
+true,
+null,
+false,
+"2,sni ters"
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+true,
+true,
+null,
+true,
+null
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+true,
+true,
+null,
+true,
+""
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+true,
+true,
+null,
+true,
+"2,sni ters"
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+true,
+true,
+false,
+false,
+null
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+true,
+true,
+false,
+false,
+""
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+true,
+true,
+false,
+false,
+"2,sni ters"
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+true,
+true,
+false,
+true,
+null
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+true,
+true,
+false,
+true,
+""
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+true,
+true,
+false,
+true,
+"2,sni ters"
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+true,
+true,
+true,
+false,
+null
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+true,
+true,
+true,
+false,
+""
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+true,
+true,
+true,
+false,
+"2,sni ters"
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+true,
+true,
+true,
+true,
+null
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+true,
+true,
+true,
+true,
+""
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+false,
+true,
+true,
+true,
+true,
+"2,sni ters"
+],
+"out": [
+"noaddr",
+"Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi."
+]
+},
+{
+"in": [
+true,
+false,
+null,
+null,
+false,
+null
+],
+"out": [
+"dpi_off",
+"DPI engeli var. Başlat'a basıp tekrar test et."
+]
+},
+{
+"in": [
+true,
+false,
+null,
+null,
+false,
+""
+],
+"out": [
+"dpi_off",
+"DPI engeli var. Başlat'a basıp tekrar test et."
+]
+},
+{
+"in": [
+true,
+false,
+null,
+null,
+false,
+"2,sni ters"
+],
+"out": [
+"fixed",
+"DPI engeli, aşıldı (2,sni ters)."
+]
+},
+{
+"in": [
+true,
+false,
+null,
+null,
+true,
+null
+],
+"out": [
+"vpn",
+"Hiçbir bölme yöntemi açamadı (IP / UDP engeli). VPN gerekir."
+]
+},
+{
+"in": [
+true,
+false,
+null,
+null,
+true,
+""
+],
+"out": [
+"vpn",
+"Hiçbir bölme yöntemi açamadı (IP / UDP engeli). VPN gerekir."
+]
+},
+{
+"in": [
+true,
+false,
+null,
+null,
+true,
+"2,sni ters"
+],
+"out": [
+"fixed",
+"DPI engeli, aşıldı (2,sni ters)."
+]
+},
+{
+"in": [
+true,
+false,
+null,
+false,
+false,
+null
+],
+"out": [
+"dpi_off",
+"DPI engeli var. Başlat'a basıp tekrar test et."
+]
+},
+{
+"in": [
+true,
+false,
+null,
+false,
+false,
+""
+],
+"out": [
+"dpi_off",
+"DPI engeli var. Başlat'a basıp tekrar test et."
+]
+},
+{
+"in": [
+true,
+false,
+null,
+false,
+false,
+"2,sni ters"
+],
+"out": [
+"fixed",
+"DPI engeli, aşıldı (2,sni ters)."
+]
+},
+{
+"in": [
+true,
+false,
+null,
+false,
+true,
+null
+],
+"out": [
+"vpn",
+"Hiçbir bölme yöntemi açamadı (IP / UDP engeli). VPN gerekir."
+]
+},
+{
+"in": [
+true,
+false,
+null,
+false,
+true,
+""
+],
+"out": [
+"vpn",
+"Hiçbir bölme yöntemi açamadı (IP / UDP engeli). VPN gerekir."
+]
+},
+{
+"in": [
+true,
+false,
+null,
+false,
+true,
+"2,sni ters"
+],
+"out": [
+"fixed",
+"DPI engeli, aşıldı (2,sni ters)."
+]
+},
+{
+"in": [
+true,
+false,
+null,
+true,
+false,
+null
+],
+"out": [
+"open",
+"Engel yok, bölmeden açılıyor."
+]
+},
+{
+"in": [
+true,
+false,
+null,
+true,
+false,
+""
+],
+"out": [
+"open",
+"Engel yok, bölmeden açılıyor."
+]
+},
+{
+"in": [
+true,
+false,
+null,
+true,
+false,
+"2,sni ters"
+],
+"out": [
+"open",
+"Engel yok, bölmeden açılıyor."
+]
+},
+{
+"in": [
+true,
+false,
+null,
+true,
+true,
+null
+],
+"out": [
+"open",
+"Engel yok, bölmeden açılıyor."
+]
+},
+{
+"in": [
+true,
+false,
+null,
+true,
+true,
+""
+],
+"out": [
+"open",
+"Engel yok, bölmeden açılıyor."
+]
+},
+{
+"in": [
+true,
+false,
+null,
+true,
+true,
+"2,sni ters"
+],
+"out": [
+"open",
+"Engel yok, bölmeden açılıyor."
+]
+},
+{
+"in": [
+true,
+false,
+false,
+null,
+false,
+null
+],
+"out": [
+"ip",
+"IP engeli: sunucuya hiç bağlanılamıyor. VPN gerekir."
+]
+},
+{
+"in": [
+true,
+false,
+false,
+null,
+false,
+""
+],
+"out": [
+"ip",
+"IP engeli: sunucuya hiç bağlanılamıyor. VPN gerekir."
+]
+},
+{
+"in": [
+true,
+false,
+false,
+null,
+false,
+"2,sni ters"
+],
+"out": [
+"ip",
+"IP engeli: sunucuya hiç bağlanılamıyor. VPN gerekir."
+]
+},
+{
+"in": [
+true,
+false,
+false,
+null,
+true,
+null
+],
+"out": [
+"ip",
+"IP engeli: sunucuya hiç bağlanılamıyor. VPN gerekir."
+]
+},
+{
+"in": [
+true,
+false,
+false,
+null,
+true,
+""
+],
+"out": [
+"ip",
+"IP engeli: sunucuya hiç bağlanılamıyor. VPN gerekir."
+]
+},
+{
+"in": [
+true,
+false,
+false,
+null,
+true,
+"2,sni ters"
+],
+"out": [
+"ip",
+"IP engeli: sunucuya hiç bağlanılamıyor. VPN gerekir."
+]
+},
+{
+"in": [
+true,
+false,
+false,
+false,
+false,
+null
+],
+"out": [
+"ip",
+"IP engeli: sunucuya hiç bağlanılamıyor. VPN gerekir."
+]
+},
+{
+"in": [
+true,
+false,
+false,
+false,
+false,
+""
+],
+"out": [
+"ip",
+"IP engeli: sunucuya hiç bağlanılamıyor. VPN gerekir."
+]
+},
+{
+"in": [
+true,
+false,
+false,
+false,
+false,
+"2,sni ters"
+],
+"out": [
+"ip",
+"IP engeli: sunucuya hiç bağlanılamıyor. VPN gerekir."
+]
+},
+{
+"in": [
+true,
+false,
+false,
+false,
+true,
+null
+],
+"out": [
+"ip",
+"IP engeli: sunucuya hiç bağlanılamıyor. VPN gerekir."
+]
+},
+{
+"in": [
+true,
+false,
+false,
+false,
+true,
+""
+],
+"out": [
+"ip",
+"IP engeli: sunucuya hiç bağlanılamıyor. VPN gerekir."
+]
+},
+{
+"in": [
+true,
+false,
+false,
+false,
+true,
+"2,sni ters"
+],
+"out": [
+"ip",
+"IP engeli: sunucuya hiç bağlanılamıyor. VPN gerekir."
+]
+},
+{
+"in": [
+true,
+false,
+false,
+true,
+false,
+null
+],
+"out": [
+"ip",
+"IP engeli: sunucuya hiç bağlanılamıyor. VPN gerekir."
+]
+},
+{
+"in": [
+true,
+false,
+false,
+true,
+false,
+""
+],
+"out": [
+"ip",
+"IP engeli: sunucuya hiç bağlanılamıyor. VPN gerekir."
+]
+},
+{
+"in": [
+true,
+false,
+false,
+true,
+false,
+"2,sni ters"
+],
+"out": [
+"ip",
+"IP engeli: sunucuya hiç bağlanılamıyor. VPN gerekir."
+]
+},
+{
+"in": [
+true,
+false,
+false,
+true,
+true,
+null
+],
+"out": [
+"ip",
+"IP engeli: sunucuya hiç bağlanılamıyor. VPN gerekir."
+]
+},
+{
+"in": [
+true,
+false,
+false,
+true,
+true,
+""
+],
+"out": [
+"ip",
+"IP engeli: sunucuya hiç bağlanılamıyor. VPN gerekir."
+]
+},
+{
+"in": [
+true,
+false,
+false,
+true,
+true,
+"2,sni ters"
+],
+"out": [
+"ip",
+"IP engeli: sunucuya hiç bağlanılamıyor. VPN gerekir."
+]
+},
+{
+"in": [
+true,
+false,
+true,
+null,
+false,
+null
+],
+"out": [
+"dpi_off",
+"DPI engeli var. Başlat'a basıp tekrar test et."
+]
+},
+{
+"in": [
+true,
+false,
+true,
+null,
+false,
+""
+],
+"out": [
+"dpi_off",
+"DPI engeli var. Başlat'a basıp tekrar test et."
+]
+},
+{
+"in": [
+true,
+false,
+true,
+null,
+false,
+"2,sni ters"
+],
+"out": [
+"fixed",
+"DPI engeli, aşıldı (2,sni ters)."
+]
+},
+{
+"in": [
+true,
+false,
+true,
+null,
+true,
+null
+],
+"out": [
+"vpn",
+"Hiçbir bölme yöntemi açamadı (IP / UDP engeli). VPN gerekir."
+]
+},
+{
+"in": [
+true,
+false,
+true,
+null,
+true,
+""
+],
+"out": [
+"vpn",
+"Hiçbir bölme yöntemi açamadı (IP / UDP engeli). VPN gerekir."
+]
+},
+{
+"in": [
+true,
+false,
+true,
+null,
+true,
+"2,sni ters"
+],
+"out": [
+"fixed",
+"DPI engeli, aşıldı (2,sni ters)."
+]
+},
+{
+"in": [
+true,
+false,
+true,
+false,
+false,
+null
+],
+"out": [
+"dpi_off",
+"DPI engeli var. Başlat'a basıp tekrar test et."
+]
+},
+{
+"in": [
+true,
+false,
+true,
+false,
+false,
+""
+],
+"out": [
+"dpi_off",
+"DPI engeli var. Başlat'a basıp tekrar test et."
+]
+},
+{
+"in": [
+true,
+false,
+true,
+false,
+false,
+"2,sni ters"
+],
+"out": [
+"fixed",
+"DPI engeli, aşıldı (2,sni ters)."
+]
+},
+{
+"in": [
+true,
+false,
+true,
+false,
+true,
+null
+],
+"out": [
+"vpn",
+"Hiçbir bölme yöntemi açamadı (IP / UDP engeli). VPN gerekir."
+]
+},
+{
+"in": [
+true,
+false,
+true,
+false,
+true,
+""
+],
+"out": [
+"vpn",
+"Hiçbir bölme yöntemi açamadı (IP / UDP engeli). VPN gerekir."
+]
+},
+{
+"in": [
+true,
+false,
+true,
+false,
+true,
+"2,sni ters"
+],
+"out": [
+"fixed",
+"DPI engeli, aşıldı (2,sni ters)."
+]
+},
+{
+"in": [
+true,
+false,
+true,
+true,
+false,
+null
+],
+"out": [
+"open",
+"Engel yok, bölmeden açılıyor."
+]
+},
+{
+"in": [
+true,
+false,
+true,
+true,
+false,
+""
+],
+"out": [
+"open",
+"Engel yok, bölmeden açılıyor."
+]
+},
+{
+"in": [
+true,
+false,
+true,
+true,
+false,
+"2,sni ters"
+],
+"out": [
+"open",
+"Engel yok, bölmeden açılıyor."
+]
+},
+{
+"in": [
+true,
+false,
+true,
+true,
+true,
+null
+],
+"out": [
+"open",
+"Engel yok, bölmeden açılıyor."
+]
+},
+{
+"in": [
+true,
+false,
+true,
+true,
+true,
+""
+],
+"out": [
+"open",
+"Engel yok, bölmeden açılıyor."
+]
+},
+{
+"in": [
+true,
+false,
+true,
+true,
+true,
+"2,sni ters"
+],
+"out": [
+"open",
+"Engel yok, bölmeden açılıyor."
+]
+},
+{
+"in": [
+true,
+true,
+null,
+null,
+false,
+null
+],
+"out": [
+"dpi_off",
+"DPI engeli var. Başlat'a basıp tekrar test et. DNS de engelli (KendiDPI çözüyor)."
+]
+},
+{
+"in": [
+true,
+true,
+null,
+null,
+false,
+""
+],
+"out": [
+"dpi_off",
+"DPI engeli var. Başlat'a basıp tekrar test et. DNS de engelli (KendiDPI çözüyor)."
+]
+},
+{
+"in": [
+true,
+true,
+null,
+null,
+false,
+"2,sni ters"
+],
+"out": [
+"fixed",
+"DPI engeli, aşıldı (2,sni ters). DNS de engelli (KendiDPI çözüyor)."
+]
+},
+{
+"in": [
+true,
+true,
+null,
+null,
+true,
+null
+],
+"out": [
+"vpn",
+"Hiçbir bölme yöntemi açamadı (IP / UDP engeli). VPN gerekir. DNS de engelli (KendiDPI çözüyor)."
+]
+},
+{
+"in": [
+true,
+true,
+null,
+null,
+true,
+""
+],
+"out": [
+"vpn",
+"Hiçbir bölme yöntemi açamadı (IP / UDP engeli). VPN gerekir. DNS de engelli (KendiDPI çözüyor)."
+]
+},
+{
+"in": [
+true,
+true,
+null,
+null,
+true,
+"2,sni ters"
+],
+"out": [
+"fixed",
+"DPI engeli, aşıldı (2,sni ters). DNS de engelli (KendiDPI çözüyor)."
+]
+},
+{
+"in": [
+true,
+true,
+null,
+false,
+false,
+null
+],
+"out": [
+"dpi_off",
+"DPI engeli var. Başlat'a basıp tekrar test et. DNS de engelli (KendiDPI çözüyor)."
+]
+},
+{
+"in": [
+true,
+true,
+null,
+false,
+false,
+""
+],
+"out": [
+"dpi_off",
+"DPI engeli var. Başlat'a basıp tekrar test et. DNS de engelli (KendiDPI çözüyor)."
+]
+},
+{
+"in": [
+true,
+true,
+null,
+false,
+false,
+"2,sni ters"
+],
+"out": [
+"fixed",
+"DPI engeli, aşıldı (2,sni ters). DNS de engelli (KendiDPI çözüyor)."
+]
+},
+{
+"in": [
+true,
+true,
+null,
+false,
+true,
+null
+],
+"out": [
+"vpn",
+"Hiçbir bölme yöntemi açamadı (IP / UDP engeli). VPN gerekir. DNS de engelli (KendiDPI çözüyor)."
+]
+},
+{
+"in": [
+true,
+true,
+null,
+false,
+true,
+""
+],
+"out": [
+"vpn",
+"Hiçbir bölme yöntemi açamadı (IP / UDP engeli). VPN gerekir. DNS de engelli (KendiDPI çözüyor)."
+]
+},
+{
+"in": [
+true,
+true,
+null,
+false,
+true,
+"2,sni ters"
+],
+"out": [
+"fixed",
+"DPI engeli, aşıldı (2,sni ters). DNS de engelli (KendiDPI çözüyor)."
+]
+},
+{
+"in": [
+true,
+true,
+null,
+true,
+false,
+null
+],
+"out": [
+"open",
+"Engel yok, bölmeden açılıyor. DNS de engelli (KendiDPI çözüyor)."
+]
+},
+{
+"in": [
+true,
+true,
+null,
+true,
+false,
+""
+],
+"out": [
+"open",
+"Engel yok, bölmeden açılıyor. DNS de engelli (KendiDPI çözüyor)."
+]
+},
+{
+"in": [
+true,
+true,
+null,
+true,
+false,
+"2,sni ters"
+],
+"out": [
+"open",
+"Engel yok, bölmeden açılıyor. DNS de engelli (KendiDPI çözüyor)."
+]
+},
+{
+"in": [
+true,
+true,
+null,
+true,
+true,
+null
+],
+"out": [
+"open",
+"Engel yok, bölmeden açılıyor. DNS de engelli (KendiDPI çözüyor)."
+]
+},
+{
+"in": [
+true,
+true,
+null,
+true,
+true,
+""
+],
+"out": [
+"open",
+"Engel yok, bölmeden açılıyor. DNS de engelli (KendiDPI çözüyor)."
+]
+},
+{
+"in": [
+true,
+true,
+null,
+true,
+true,
+"2,sni ters"
+],
+"out": [
+"open",
+"Engel yok, bölmeden açılıyor. DNS de engelli (KendiDPI çözüyor)."
+]
+},
+{
+"in": [
+true,
+true,
+false,
+null,
+false,
+null
+],
+"out": [
+"ip",
+"IP engeli: sunucuya hiç bağlanılamıyor. VPN gerekir. DNS de engelli (KendiDPI çözüyor)."
+]
+},
+{
+"in": [
+true,
+true,
+false,
+null,
+false,
+""
+],
+"out": [
+"ip",
+"IP engeli: sunucuya hiç bağlanılamıyor. VPN gerekir. DNS de engelli (KendiDPI çözüyor)."
+]
+},
+{
+"in": [
+true,
+true,
+false,
+null,
+false,
+"2,sni ters"
+],
+"out": [
+"ip",
+"IP engeli: sunucuya hiç bağlanılamıyor. VPN gerekir. DNS de engelli (KendiDPI çözüyor)."
+]
+},
+{
+"in": [
+true,
+true,
+false,
+null,
+true,
+null
+],
+"out": [
+"ip",
+"IP engeli: sunucuya hiç bağlanılamıyor. VPN gerekir. DNS de engelli (KendiDPI çözüyor)."
+]
+},
+{
+"in": [
+true,
+true,
+false,
+null,
+true,
+""
+],
+"out": [
+"ip",
+"IP engeli: sunucuya hiç bağlanılamıyor. VPN gerekir. DNS de engelli (KendiDPI çözüyor)."
+]
+},
+{
+"in": [
+true,
+true,
+false,
+null,
+true,
+"2,sni ters"
+],
+"out": [
+"ip",
+"IP engeli: sunucuya hiç bağlanılamıyor. VPN gerekir. DNS de engelli (KendiDPI çözüyor)."
+]
+},
+{
+"in": [
+true,
+true,
+false,
+false,
+false,
+null
+],
+"out": [
+"ip",
+"IP engeli: sunucuya hiç bağlanılamıyor. VPN gerekir. DNS de engelli (KendiDPI çözüyor)."
+]
+},
+{
+"in": [
+true,
+true,
+false,
+false,
+false,
+""
+],
+"out": [
+"ip",
+"IP engeli: sunucuya hiç bağlanılamıyor. VPN gerekir. DNS de engelli (KendiDPI çözüyor)."
+]
+},
+{
+"in": [
+true,
+true,
+false,
+false,
+false,
+"2,sni ters"
+],
+"out": [
+"ip",
+"IP engeli: sunucuya hiç bağlanılamıyor. VPN gerekir. DNS de engelli (KendiDPI çözüyor)."
+]
+},
+{
+"in": [
+true,
+true,
+false,
+false,
+true,
+null
+],
+"out": [
+"ip",
+"IP engeli: sunucuya hiç bağlanılamıyor. VPN gerekir. DNS de engelli (KendiDPI çözüyor)."
+]
+},
+{
+"in": [
+true,
+true,
+false,
+false,
+true,
+""
+],
+"out": [
+"ip",
+"IP engeli: sunucuya hiç bağlanılamıyor. VPN gerekir. DNS de engelli (KendiDPI çözüyor)."
+]
+},
+{
+"in": [
+true,
+true,
+false,
+false,
+true,
+"2,sni ters"
+],
+"out": [
+"ip",
+"IP engeli: sunucuya hiç bağlanılamıyor. VPN gerekir. DNS de engelli (KendiDPI çözüyor)."
+]
+},
+{
+"in": [
+true,
+true,
+false,
+true,
+false,
+null
+],
+"out": [
+"ip",
+"IP engeli: sunucuya hiç bağlanılamıyor. VPN gerekir. DNS de engelli (KendiDPI çözüyor)."
+]
+},
+{
+"in": [
+true,
+true,
+false,
+true,
+false,
+""
+],
+"out": [
+"ip",
+"IP engeli: sunucuya hiç bağlanılamıyor. VPN gerekir. DNS de engelli (KendiDPI çözüyor)."
+]
+},
+{
+"in": [
+true,
+true,
+false,
+true,
+false,
+"2,sni ters"
+],
+"out": [
+"ip",
+"IP engeli: sunucuya hiç bağlanılamıyor. VPN gerekir. DNS de engelli (KendiDPI çözüyor)."
+]
+},
+{
+"in": [
+true,
+true,
+false,
+true,
+true,
+null
+],
+"out": [
+"ip",
+"IP engeli: sunucuya hiç bağlanılamıyor. VPN gerekir. DNS de engelli (KendiDPI çözüyor)."
+]
+},
+{
+"in": [
+true,
+true,
+false,
+true,
+true,
+""
+],
+"out": [
+"ip",
+"IP engeli: sunucuya hiç bağlanılamıyor. VPN gerekir. DNS de engelli (KendiDPI çözüyor)."
+]
+},
+{
+"in": [
+true,
+true,
+false,
+true,
+true,
+"2,sni ters"
+],
+"out": [
+"ip",
+"IP engeli: sunucuya hiç bağlanılamıyor. VPN gerekir. DNS de engelli (KendiDPI çözüyor)."
+]
+},
+{
+"in": [
+true,
+true,
+true,
+null,
+false,
+null
+],
+"out": [
+"dpi_off",
+"DPI engeli var. Başlat'a basıp tekrar test et. DNS de engelli (KendiDPI çözüyor)."
+]
+},
+{
+"in": [
+true,
+true,
+true,
+null,
+false,
+""
+],
+"out": [
+"dpi_off",
+"DPI engeli var. Başlat'a basıp tekrar test et. DNS de engelli (KendiDPI çözüyor)."
+]
+},
+{
+"in": [
+true,
+true,
+true,
+null,
+false,
+"2,sni ters"
+],
+"out": [
+"fixed",
+"DPI engeli, aşıldı (2,sni ters). DNS de engelli (KendiDPI çözüyor)."
+]
+},
+{
+"in": [
+true,
+true,
+true,
+null,
+true,
+null
+],
+"out": [
+"vpn",
+"Hiçbir bölme yöntemi açamadı (IP / UDP engeli). VPN gerekir. DNS de engelli (KendiDPI çözüyor)."
+]
+},
+{
+"in": [
+true,
+true,
+true,
+null,
+true,
+""
+],
+"out": [
+"vpn",
+"Hiçbir bölme yöntemi açamadı (IP / UDP engeli). VPN gerekir. DNS de engelli (KendiDPI çözüyor)."
+]
+},
+{
+"in": [
+true,
+true,
+true,
+null,
+true,
+"2,sni ters"
+],
+"out": [
+"fixed",
+"DPI engeli, aşıldı (2,sni ters). DNS de engelli (KendiDPI çözüyor)."
+]
+},
+{
+"in": [
+true,
+true,
+true,
+false,
+false,
+null
+],
+"out": [
+"dpi_off",
+"DPI engeli var. Başlat'a basıp tekrar test et. DNS de engelli (KendiDPI çözüyor)."
+]
+},
+{
+"in": [
+true,
+true,
+true,
+false,
+false,
+""
+],
+"out": [
+"dpi_off",
+"DPI engeli var. Başlat'a basıp tekrar test et. DNS de engelli (KendiDPI çözüyor)."
+]
+},
+{
+"in": [
+true,
+true,
+true,
+false,
+false,
+"2,sni ters"
+],
+"out": [
+"fixed",
+"DPI engeli, aşıldı (2,sni ters). DNS de engelli (KendiDPI çözüyor)."
+]
+},
+{
+"in": [
+true,
+true,
+true,
+false,
+true,
+null
+],
+"out": [
+"vpn",
+"Hiçbir bölme yöntemi açamadı (IP / UDP engeli). VPN gerekir. DNS de engelli (KendiDPI çözüyor)."
+]
+},
+{
+"in": [
+true,
+true,
+true,
+false,
+true,
+""
+],
+"out": [
+"vpn",
+"Hiçbir bölme yöntemi açamadı (IP / UDP engeli). VPN gerekir. DNS de engelli (KendiDPI çözüyor)."
+]
+},
+{
+"in": [
+true,
+true,
+true,
+false,
+true,
+"2,sni ters"
+],
+"out": [
+"fixed",
+"DPI engeli, aşıldı (2,sni ters). DNS de engelli (KendiDPI çözüyor)."
+]
+},
+{
+"in": [
+true,
+true,
+true,
+true,
+false,
+null
+],
+"out": [
+"open",
+"Engel yok, bölmeden açılıyor. DNS de engelli (KendiDPI çözüyor)."
+]
+},
+{
+"in": [
+true,
+true,
+true,
+true,
+false,
+""
+],
+"out": [
+"open",
+"Engel yok, bölmeden açılıyor. DNS de engelli (KendiDPI çözüyor)."
+]
+},
+{
+"in": [
+true,
+true,
+true,
+true,
+false,
+"2,sni ters"
+],
+"out": [
+"open",
+"Engel yok, bölmeden açılıyor. DNS de engelli (KendiDPI çözüyor)."
+]
+},
+{
+"in": [
+true,
+true,
+true,
+true,
+true,
+null
+],
+"out": [
+"open",
+"Engel yok, bölmeden açılıyor. DNS de engelli (KendiDPI çözüyor)."
+]
+},
+{
+"in": [
+true,
+true,
+true,
+true,
+true,
+""
+],
+"out": [
+"open",
+"Engel yok, bölmeden açılıyor. DNS de engelli (KendiDPI çözüyor)."
+]
+},
+{
+"in": [
+true,
+true,
+true,
+true,
+true,
+"2,sni ters"
+],
+"out": [
+"open",
+"Engel yok, bölmeden açılıyor. DNS de engelli (KendiDPI çözüyor)."
+]
+}
+]
+}

@@ -133,3 +133,32 @@ impl StrategyStore {
         Ok(())
     }
 }
+
+/// Site testi sonucu: `(kod, kısa açıklama)` (Python: `site_testi.verdict`).
+/// Kodlar: `noaddr`, `ip`, `open`, `fixed`, `dpi_off`, `vpn`.
+pub fn verdict(
+    has_address: bool,
+    dns_blocked: bool,
+    tcp_ok: Option<bool>,
+    plain_ok: Option<bool>,
+    engine_running: bool,
+    strategy: Option<&str>,
+) -> (&'static str, String) {
+    let dns = if dns_blocked { " DNS de engelli (KendiDPI çözüyor)." } else { "" };
+    if !has_address {
+        return ("noaddr", "Adresi yok (sadece alt alan adları kullanılıyor olabilir), test edilemedi.".into());
+    }
+    if tcp_ok == Some(false) {
+        return ("ip", format!("IP engeli: sunucuya hiç bağlanılamıyor. VPN gerekir.{dns}"));
+    }
+    if plain_ok == Some(true) {
+        return ("open", format!("Engel yok, bölmeden açılıyor.{dns}"));
+    }
+    if let Some(s) = strategy.filter(|s| !s.is_empty()) {
+        return ("fixed", format!("DPI engeli, aşıldı ({s}).{dns}"));
+    }
+    if !engine_running {
+        return ("dpi_off", format!("DPI engeli var. Başlat'a basıp tekrar test et.{dns}"));
+    }
+    ("vpn", format!("Hiçbir bölme yöntemi açamadı (IP / UDP engeli). VPN gerekir.{dns}"))
+}

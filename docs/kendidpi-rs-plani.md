@@ -138,26 +138,27 @@ Her aşama ayrı bir dalda ilerler, sonunda testler geçer ve commit atılır. A
 
 ## İlerleme notu (devir için)
 
-Aşama 1 sürüyor, `kendidpi-rs` dalı (GitHub'a gönderilmedi). `cargo test -p kendidpi-core`: 33 test geçiyor.
+**Aşama 1 tamam** (`kendidpi-rs` dalı, GitHub'a gönderilmedi). `cargo test -p kendidpi-core`: 64 test, uyarı yok.
 
-Bitti:
-- `core/packet.rs`, `tls.rs`, `dns.rs` (packetlib): 14 Python testi + altın veriler (`tests/packet.rs`, `tests/packet_golden.rs`).
-- `core/domains.rs`, `strategy.rs` (siteler + StrategyStore): 8 test + dosya senaryoları (`tests/domains.rs`).
-- Altın veri üreticisi: `crates/core/tests/fixtures/uret.py` (packet.json, siteler.json üretir).
+| Modül | Python | Taşınan Python testi | Altın veri |
+|---|---|---|---|
+| packet.rs, tls.rs, dns.rs | packetlib | 14/14 | packet.json (700 bozuk girdi dahil) |
+| domains.rs, strategy.rs | siteler, StrategyStore, site_testi.verdict | 8/8 + verdict + strateji | siteler.json, guncelleme.json |
+| monitor.rs | izleyici (kural, CSV, rapor) | 12/13 | izleyici.json (12 senaryo, dosya baytları, rapor metni) |
+| hotspot.rs | ag.py saf kısmı | 5 | ag.json |
+| update.rs | guncelleme saf kısmı | 4/9 | guncelleme.json |
+| settings.rs | ayarlar.Settings | 1 | ayarlar.json |
 
-Yarım (testsiz commit'li): `core/monitor.rs` yazıldı ve derleniyor, uret.py'de izleyici_fixtures() var, izleyici.json üretildi.
-Eksik: tests/monitor.rs (test_izleyici'nin 12 testi + izleyici.json karşılaştırması) ve hataların düzeltilmesi.
+Engine/setup aşamalarına kalan Python testleri: gerçek ping, DoH failover, Windows API okuyucuları,
+process_hello stratejileri, check_site akışı, indirme/değiştirme (5), görev XML'i.
 
-Sırada:
-1. `core/monitor.rs` (izleyici.py): Olcum, Durum enum, `Kural` trait + VarsayilanKural (durum_degerlendir +
-   _gecikme, durum modül değişkeni yerine struct'ta), sure_metni (round half-even), Kova, Izleyici'nin tur_isle /
-   olayi_kapat / CSV yazımı (BOM yalnız yeni dosyada, \r\n, QUOTE_MINIMAL), eski_pingleri_sil, rapor_metni,
-   rapor_yaz (utf-8-sig, \r\n). Ping thread'i (_dongu) Aşama 3'te engine'e. chrono (default-features=false,
-   features=["std"]) ve log eklenecek. uret.py'ye izleyici senaryosu eklenip CSV'ler ve rapor metni bayt bayt
-   karşılaştırılacak. test_izleyici'deki 12 test (gercek_ping hariç) taşınacak.
-2. `core/hotspot.rs` (ag.py: hotspot_reason, ttl_state, ttl_drifted, fmt_bytes, Counter, parse_netinfo) +
-   test_ozellikler'in saf testleri.
-3. `core/update.rs` (guncelleme.py saf kısmı: parse_version, is_newer, parse_release, parse_sums, should_offer)
-   + test_guncelleme'nin saf testleri; `core/settings.rs` (ayarlar.py, bilinmeyen anahtarlar korunur);
-   site_testi kararları (verdict).
-4. Tümü geçince commit; kullanıcıya rapor ver, Aşama 2'ye onay iste.
+Bilinçli farklar (Python'dan):
+- settings.rs bilinmeyen anahtarları korur (Python siler); nesne olmayan JSON'da varsayılanları kullanır
+  (Python 1.3.0 `AttributeError` ile çöküyor: ayarlar.json `[]` olursa uygulama açılmaz).
+- parse_version'da 20+ haneli parça u64::MAX olur (Python sınırsız).
+- ayarlar.json ve stratejiler.json'da anahtar sırası farklı olabilir (içerik aynı).
+
+Altın veriler: `python kendidpi-rs/crates/core/tests/fixtures/uret.py` (PYTHONIOENCODING=utf-8). packet.json
+her çalıştırmada değişir (rastgele ClientHello); gerekmedikçe commit'leme.
+
+Sırada: Aşama 2 (motor, konsol modu). Kullanıcı onayı bekleniyor.

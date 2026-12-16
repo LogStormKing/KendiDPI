@@ -1,0 +1,160 @@
+{
+"cases": [
+{
+"in": null,
+"data": {
+"tray_on_close": false,
+"start_on_open": true,
+"auto_start_hotspot": true,
+"hotspot_ssids": [],
+"not_hotspot_ssids": [
+"Telefon"
+],
+"usage": {
+"2026-12-01": 150
+},
+"tray_hint_shown": false,
+"update_check": true,
+"update_skip": "",
+"update_snooze": 0.0,
+"izleyici": true
+},
+"file": "{\n \"tray_on_close\": false,\n \"start_on_open\": true,\n \"auto_start_hotspot\": true,\n \"hotspot_ssids\": [],\n \"not_hotspot_ssids\": [\n  \"Telefon\"\n ],\n \"usage\": {\n  \"2026-12-01\": 150\n },\n \"tray_hint_shown\": false,\n \"update_check\": true,\n \"update_skip\": \"\",\n \"update_snooze\": 0.0,\n \"izleyici\": true\n}"
+},
+{
+"in": "bozuk",
+"data": {
+"tray_on_close": false,
+"start_on_open": true,
+"auto_start_hotspot": true,
+"hotspot_ssids": [],
+"not_hotspot_ssids": [
+"Telefon"
+],
+"usage": {
+"2026-12-01": 150
+},
+"tray_hint_shown": false,
+"update_check": true,
+"update_skip": "",
+"update_snooze": 0.0,
+"izleyici": true
+},
+"file": "{\n \"tray_on_close\": false,\n \"start_on_open\": true,\n \"auto_start_hotspot\": true,\n \"hotspot_ssids\": [],\n \"not_hotspot_ssids\": [\n  \"Telefon\"\n ],\n \"usage\": {\n  \"2026-12-01\": 150\n },\n \"tray_hint_shown\": false,\n \"update_check\": true,\n \"update_skip\": \"\",\n \"update_snooze\": 0.0,\n \"izleyici\": true\n}"
+},
+{
+"in": "{\"tray_on_close\": \"evet\", \"bilinmeyen\": 1}",
+"data": {
+"tray_on_close": false,
+"start_on_open": true,
+"auto_start_hotspot": true,
+"hotspot_ssids": [],
+"not_hotspot_ssids": [
+"Telefon"
+],
+"usage": {
+"2026-12-01": 150
+},
+"tray_hint_shown": false,
+"update_check": true,
+"update_skip": "",
+"update_snooze": 0.0,
+"izleyici": true
+},
+"file": "{\n \"tray_on_close\": false,\n \"start_on_open\": true,\n \"auto_start_hotspot\": true,\n \"hotspot_ssids\": [],\n \"not_hotspot_ssids\": [\n  \"Telefon\"\n ],\n \"usage\": {\n  \"2026-12-01\": 150\n },\n \"tray_hint_shown\": false,\n \"update_check\": true,\n \"update_skip\": \"\",\n \"update_snooze\": 0.0,\n \"izleyici\": true\n}"
+},
+{
+"in": "{\"update_snooze\": 5, \"update_check\": 1, \"izleyici\": false, \"usage\": {\"2026-01-01\": 3}}",
+"data": {
+"tray_on_close": false,
+"start_on_open": true,
+"auto_start_hotspot": true,
+"hotspot_ssids": [],
+"not_hotspot_ssids": [
+"Telefon"
+],
+"usage": {
+"2026-01-01": 3,
+"2026-12-01": 150
+},
+"tray_hint_shown": false,
+"update_check": true,
+"update_skip": "",
+"update_snooze": 0.0,
+"izleyici": false
+},
+"file": "{\n \"tray_on_close\": false,\n \"start_on_open\": true,\n \"auto_start_hotspot\": true,\n \"hotspot_ssids\": [],\n \"not_hotspot_ssids\": [\n  \"Telefon\"\n ],\n \"usage\": {\n  \"2026-01-01\": 3,\n  \"2026-12-01\": 150\n },\n \"tray_hint_shown\": false,\n \"update_check\": true,\n \"update_skip\": \"\",\n \"update_snooze\": 0.0,\n \"izleyici\": false\n}"
+},
+{
+"in": "{\"update_snooze\": 1734567890.5, \"hotspot_ssids\": [\"A\", \"\\u015e\"], \"update_skip\": \"1.3.0\"}",
+"data": {
+"tray_on_close": false,
+"start_on_open": true,
+"auto_start_hotspot": true,
+"hotspot_ssids": [
+"A",
+"Ş"
+],
+"not_hotspot_ssids": [
+"Telefon"
+],
+"usage": {
+"2026-12-01": 150
+},
+"tray_hint_shown": false,
+"update_check": true,
+"update_skip": "1.3.0",
+"update_snooze": 1734567890.5,
+"izleyici": true
+},
+"file": "{\n \"tray_on_close\": false,\n \"start_on_open\": true,\n \"auto_start_hotspot\": true,\n \"hotspot_ssids\": [\n  \"A\",\n  \"Ş\"\n ],\n \"not_hotspot_ssids\": [\n  \"Telefon\"\n ],\n \"usage\": {\n  \"2026-12-01\": 150\n },\n \"tray_hint_shown\": false,\n \"update_check\": true,\n \"update_skip\": \"1.3.0\",\n \"update_snooze\": 1734567890.5,\n \"izleyici\": true\n}"
+}
+],
+"defaults": [
+[
+"tray_on_close",
+true
+],
+[
+"start_on_open",
+true
+],
+[
+"auto_start_hotspot",
+true
+],
+[
+"hotspot_ssids",
+[]
+],
+[
+"not_hotspot_ssids",
+[]
+],
+[
+"usage",
+{}
+],
+[
+"tray_hint_shown",
+false
+],
+[
+"update_check",
+true
+],
+[
+"update_skip",
+""
+],
+[
+"update_snooze",
+0.0
+],
+[
+"izleyici",
+true
+]
+],
+"keep_days": 31
+}

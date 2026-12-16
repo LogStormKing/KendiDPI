@@ -9,8 +9,10 @@ pub mod domains;
 pub mod hotspot;
 pub mod monitor;
 pub mod packet;
+pub mod settings;
 pub mod strategy;
 pub mod tls;
+pub mod update;
 
 /// Hedef TTL'in varsayılanı (Python: `--ttl 65`).
 pub const DEFAULT_TTL: u8 = 65;

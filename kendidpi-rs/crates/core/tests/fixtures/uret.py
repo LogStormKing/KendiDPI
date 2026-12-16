@@ -667,8 +667,95 @@ def ag_fixtures() -> dict:
     return {"hotspot": hot, "netinfo": net, "fmt_bytes": fb}
 
 
+def guncelleme_fixtures() -> dict:
+    """guncelleme.py'nin saf kısmı ve ayarlar.json yazım biçimi, site_testi.verdict."""
+    import copy
+    import itertools
+    import guncelleme as gu
+    import site_testi
+    vers = ["v1.2", "1.2.0", "KendiDPI v1.10.3", "", "sürüm yok", "1", "1.2.3.4.5", "v2.0-beta",
+            "1..2", "1.2.", ".5", "x10.20y", "007.08", "v1.3.0\n"]
+    # 20+ haneli parça: Python sınırsız tam sayı, Rust u64::MAX (bilinçli fark, gerçekte olmaz)
+    versions = [{"in": v, "out": list(gu.parse_version(v))} for v in vers]
+    newer = [{"a": a, "b": b, "out": gu.is_newer(a, b)} for a, b in itertools.product(
+        ["v1.3.0", "1.2", "1.10", "1.9", "1.2.0.1", ""], repeat=2)]
+    DL = gu.DOWNLOAD_PREFIX + "v1.3.0/"
+    SHA = "ab" * 32
+    def rel(**over):
+        d = {"tag_name": "v1.3.0", "draft": False, "prerelease": False,
+             "html_url": "https://github.com/x/releases/tag/v1.3.0", "body": "  Yenilikler \n",
+             "assets": [{"name": "KendiDPI.exe", "size": 5002, "browser_download_url": DL + "KendiDPI.exe",
+                         "digest": "sha256:" + SHA.upper()},
+                        {"name": "Ayarlayici.exe", "size": 1, "browser_download_url": DL + "Ayarlayici.exe"}]}
+        d.update(over)
+        return d
+    cases = [rel(), rel(draft=True), rel(prerelease=1), rel(prerelease=0), rel(tag_name="son"),
+             rel(tag_name=None), rel(tag_name=1.4), {}, None, [], rel(body="ş" * 2000), rel(body=None),
+             rel(assets=None), rel(assets=[]), rel(html_url=None)]
+    for mut in ("bad_url", "no_digest", "no_digest_sums", "weird_digest", "md5", "sums_bad_url",
+                "size_str", "size_float", "dup", "sha256_case"):
+        d = rel()
+        a = d["assets"][0]
+        if mut == "bad_url": a["browser_download_url"] = "https://kotu.example/KendiDPI.exe"
+        if mut in ("no_digest", "no_digest_sums"): del a["digest"]
+        if mut == "no_digest_sums": d["assets"].append({"name": "SHA256SUMS.txt", "browser_download_url": DL + "SHA256SUMS.txt"})
+        if mut == "weird_digest": a["digest"] = "sha256:zzz"
+        if mut == "md5": a["digest"] = "md5:" + SHA
+        if mut == "sums_bad_url":
+            del a["digest"]; d["assets"].append({"name": "SHA256SUMS.txt", "browser_download_url": "http://x/SHA256SUMS.txt"})
+        if mut == "size_str": a["size"] = "77"
+        if mut == "size_float": a["size"] = 12.9
+        if mut == "dup": d["assets"].append(dict(a, size=9))
+        if mut == "sha256_case": a["digest"] = "SHA256:" + SHA
+        cases.append(d)
+    releases = []
+    for c in cases:
+        s = gu.parse_release(copy.deepcopy(c))
+        releases.append({"in": c, "out": None if s is None else s._asdict()})
+    sums_texts = [f"{'a' * 64}  Ayarlayici.exe\n{SHA.upper()} *KendiDPI.exe\n", "bozuk satır\n",
+                  f"  {SHA}\tdist/KendiDPI.exe  \r\n", f"{SHA}KendiDPI.exe", f"{SHA}0 KendiDPI.exe",
+                  f"{SHA} C:\\x\\KendiDPI.exe", f"{SHA} *", f"{SHA}  KendiDPI.exe.bak\n{'c' * 64}  KendiDPI.exe"]
+    sums = [{"in": t, "out": gu.parse_sums(t)} for t in sums_texts]
+    s = gu.parse_release(rel())
+    offer = []
+    for local, skip, snooze, manual in itertools.product(["1.2", "1.3", "1.3.0", "v2"], ["", "1.3.0", "v1.3", "1.2.5"],
+                                                         [0.0, 1000.0, 1060.0], [False, True]):
+        offer.append({"local": local, "skip": skip, "snooze": snooze, "manual": manual,
+                      "out": gu.should_offer(s, local, skip, snooze, 1000.0, manual)})
+    verdicts = []
+    for args in itertools.product([False, True], [False, True], [None, False, True], [None, False, True],
+                                  [False, True], [None, "", "2,sni ters"]):
+        verdicts.append({"in": list(args), "out": list(site_testi.verdict(*args))})
+    return {"versions": versions, "newer": newer, "releases": releases, "sums": sums,
+            "offer": offer, "verdicts": verdicts}
+
+
+def ayarlar_fixtures() -> dict:
+    import json as js
+    import tempfile
+    import ayarlar
+    d = tempfile.mkdtemp()
+    p = os.path.join(d, "ayarlar.json")
+    cases = []
+    # "[]" (nesne olmayan JSON) Python 1.3.0'da AttributeError ile çöküyor; Rust varsayılanları
+    # kullanır (bilinçli fark), o yüzden burada yok.
+    inputs = [None, "bozuk", js.dumps({"tray_on_close": "evet", "bilinmeyen": 1}),
+              js.dumps({"update_snooze": 5, "update_check": 1, "izleyici": False, "usage": {"2026-01-01": 3}}),
+              js.dumps({"update_snooze": 1734567890.5, "hotspot_ssids": ["A", "Ş"], "update_skip": "1.3.0"})]
+    for raw in inputs:
+        if os.path.exists(p): os.remove(p)
+        if raw is not None:
+            open(p, "w", encoding="utf-8").write(raw)
+        s = ayarlar.Settings(p)
+        s.add_usage(100, day="2026-12-01"); s.add_usage(50, day="2026-12-01"); s.add_usage(0, day="2026-12-02")
+        s.mark_ssid("Telefon", True); s.mark_ssid("Ev", False); s.mark_ssid("Telefon", False); s.unmark_ssid("Ev")
+        s.set("tray_on_close", False)
+        cases.append({"in": raw, "data": s.data, "file": open(p, encoding="utf-8").read()})
+    return {"cases": cases, "defaults": list(ayarlar.DEFAULTS.items()), "keep_days": ayarlar.KEEP_DAYS}
+
+
 def main():
-    for name, fn in (("ag.json", ag_fixtures), ("packet.json", packet_fixtures), ("siteler.json", siteler_fixtures),
+    for name, fn in (("guncelleme.json", guncelleme_fixtures), ("ayarlar.json", ayarlar_fixtures), ("ag.json", ag_fixtures), ("packet.json", packet_fixtures), ("siteler.json", siteler_fixtures),
                      ("izleyici.json", izleyici_fixtures)):
         out = os.path.join(HERE, name)
         with open(out, "w", encoding="utf-8") as f:
