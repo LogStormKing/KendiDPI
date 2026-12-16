@@ -635,8 +635,40 @@ def izleyici_fixtures() -> dict:
         I._onceki = (I.DURUM_NORMAL, None)
 
 
+def ag_fixtures() -> dict:
+    """ag.py'nin saf kısmı: hotspot tahmini, netsh ayrıştırma, bayt biçimi, sayaç."""
+    import ag
+    ssids = [None, "", "  ", "Ev", "SUPERONLINE_1234", "Galaxy S24+ 1A2B", "iPhone'u (Ali)",
+             "ANDROİD AP", "Redmi Note", "POCO X5", "moto g", "motog", "GM 8", "gm8", "GM X",
+             "General Mobile", "TECNO SPARK", "Casper VIA", "honorable", "Pixel_7", "Vivo"]
+    descs = [None, "", "Remote NDIS based Internet Sharing Device", "rndis", "RNDIS/Ethernet",
+             "xrndis", "rndis_x", "rndis-x", "UsbNcm Host Device", "USB NCM", "Apple Mobile Device Ethernet",
+             "Realtek USB GbE Family Controller", "Intel(R) Ethernet Connection I219-V"]
+    gws = [None, "", "172.20.10.1", "172.20.10.15", "172.20.10.16", "192.168.43.1", "192.168.42.129",
+           "192.168.44.1", "10.0.0.1", "fe80::1", "garbage", "192.168.43.256"]
+    hot = []
+    for g in gws:
+        for sd in ssids:
+            hot.append({"info": {"gw": g, "ssid": sd}, "marked": [], "unmarked": [],
+                        "out": ag.hotspot_reason({"gw": g, "ssid": sd})})
+    for d in descs:
+        for g in ("10.0.0.1", "172.20.10.1"):
+            hot.append({"info": {"gw": g, "ssid": "Ev", "desc": d}, "marked": [], "unmarked": [],
+                        "out": ag.hotspot_reason({"gw": g, "ssid": "Ev", "desc": d})})
+    for m, u in ((["Ev"], []), ([], ["Ev"]), (["Ev"], ["Ev"]), ([" Ev "], [])):
+        for i in ({"gw": "172.20.10.1", "ssid": "Ev"}, {"gw": "10.0.0.1", "ssid": " Ev "},
+                  {"gw": "10.0.0.1", "ssid": None}, {"gw": "1.1.1.1", "ssid": "Ev", "desc": "rndis"}):
+            hot.append({"info": i, "marked": m, "unmarked": u, "out": ag.hotspot_reason(i, m, u)})
+    texts = ["", "gw=\nif=\nrx=abc\ntx=-5", "  gw=1.2.3.4  \nrx= 12 \nSSID:a\nSSID : b",
+             "BSSID : x\nSSID   :   Ad Soyad  \n", "SSID :\nSSID : son", "rx=1_000\ntx=+7"]
+    net = [{"text": t, "out": ag.parse_netinfo(t)} for t in texts]
+    fb = [[n, ag.fmt_bytes(n)] for n in (0, None, 1, 1023, 1024, 1536, 1535, 2560, 1024 ** 2 - 1,
+                                         1024 ** 2, 1.25 * 1024 ** 2, 1024 ** 3 * 3, 1024 ** 4 * 5)]
+    return {"hotspot": hot, "netinfo": net, "fmt_bytes": fb}
+
+
 def main():
-    for name, fn in (("packet.json", packet_fixtures), ("siteler.json", siteler_fixtures),
+    for name, fn in (("ag.json", ag_fixtures), ("packet.json", packet_fixtures), ("siteler.json", siteler_fixtures),
                      ("izleyici.json", izleyici_fixtures)):
         out = os.path.join(HERE, name)
         with open(out, "w", encoding="utf-8") as f:

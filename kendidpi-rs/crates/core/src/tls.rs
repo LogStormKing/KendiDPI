@@ -95,7 +95,7 @@ pub fn domain_matches<S: AsRef<str>>(host: &str, domains: &[S]) -> bool {
 
 /// Python'un `int()`'i gibi: baştaki/sondaki boşluk, isteğe bağlı işaret, rakamlar ve
 /// rakamlar arasında tek alt çizgi.
-fn py_int(s: &str) -> Option<i64> {
+pub(crate) fn py_int(s: &str) -> Option<i64> {
     let s = s.trim();
     let (neg, digits) = match s.as_bytes().first()? {
         b'+' => (false, &s[1..]),

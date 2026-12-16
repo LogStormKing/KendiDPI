@@ -6,6 +6,7 @@
 
 pub mod dns;
 pub mod domains;
+pub mod hotspot;
 pub mod monitor;
 pub mod packet;
 pub mod strategy;
