@@ -5,7 +5,9 @@
 //! Python'dan üretilir (`tests/fixtures/uret.py`).
 
 pub mod dns;
+pub mod domains;
 pub mod packet;
+pub mod strategy;
 pub mod tls;
 
 /// Hedef TTL'in varsayılanı (Python: `--ttl 65`).

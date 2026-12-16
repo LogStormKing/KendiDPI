@@ -1,0 +1,920 @@
+{
+"normalize": [
+{
+"in": "https://www.Roblox.com/games/123?x=1",
+"out": "roblox.com"
+},
+{
+"in": "*.rbxcdn.com",
+"out": "rbxcdn.com"
+},
+{
+"in": "cdn.site.net:443",
+"out": "cdn.site.net"
+},
+{
+"in": "http://user@site.org/a",
+"out": "site.org"
+},
+{
+"in": "ekşi.com",
+"out": "xn--eki-tza.com"
+},
+{
+"in": "İstanbul.com.tr",
+"out": "xn--istanbul-o0e.com.tr"
+},
+{
+"in": "ÇAĞRI.net",
+"out": "xn--ari-1la5z.net"
+},
+{
+"in": "",
+"out": null
+},
+{
+"in": "roblox",
+"out": null
+},
+{
+"in": "1.2.3.4",
+"out": null
+},
+{
+"in": "a..com",
+"out": null
+},
+{
+"in": "-a.com",
+"out": null
+},
+{
+"in": "has space.com",
+"out": null
+},
+{
+"in": "  DISCORD.COM.  ",
+"out": "discord.com"
+},
+{
+"in": "www.x.com",
+"out": "x.com"
+},
+{
+"in": "ftp://files.example.org:21/x",
+"out": "files.example.org"
+},
+{
+"in": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.com",
+"out": null
+},
+{
+"in": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.com",
+"out": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.com"
+},
+{
+"in": "sub_domain.com",
+"out": null
+},
+{
+"in": "x.y.z.co.uk",
+"out": "x.y.z.co.uk"
+},
+{
+"in": "https://site.com\\path",
+"out": "site.com"
+},
+{
+"in": "site.com#frag",
+"out": "site.com"
+},
+{
+"in": "site.com:abc",
+"out": null
+},
+{
+"in": "user:pass@host.io:8080",
+"out": "host.io"
+},
+{
+"in": "*.*.wild.com",
+"out": "wild.com"
+},
+{
+"in": "a.b",
+"out": "a.b"
+},
+{
+"in": "münchen.de",
+"out": "xn--mnchen-3ya.de"
+},
+{
+"in": "xn--mnchen-3ya.de",
+"out": "xn--mnchen-3ya.de"
+},
+{
+"in": "2a02::1",
+"out": null
+},
+{
+"in": "[::1]:443",
+"out": null
+},
+{
+"in": "localhost.",
+"out": null
+},
+{
+"in": "1x.123",
+"out": null
+},
+{
+"in": "123.com",
+"out": "123.com"
+},
+{
+"in": "a-.com",
+"out": null
+},
+{
+"in": "a.-b.com",
+"out": null
+},
+{
+"in": "https://",
+"out": null
+},
+{
+"in": "www.",
+"out": null
+},
+{
+"in": "*.",
+"out": null
+}
+],
+"base_domain": [
+{
+"in": "apis.roblox.com",
+"out": "roblox.com"
+},
+{
+"in": "roblox.com",
+"out": "roblox.com"
+},
+{
+"in": "cdn.site.com.tr",
+"out": "site.com.tr"
+},
+{
+"in": "a.b.co.uk",
+"out": "b.co.uk"
+},
+{
+"in": "x.io",
+"out": "x.io"
+},
+{
+"in": "WWW.Example.COM.",
+"out": "example.com"
+},
+{
+"in": "com",
+"out": "com"
+},
+{
+"in": "",
+"out": ""
+},
+{
+"in": "a.b.c.d.gen.tr",
+"out": "d.gen.tr"
+},
+{
+"in": "s.k12.tr",
+"out": "s.k12.tr"
+},
+{
+"in": "x.co.abc",
+"out": "co.abc"
+},
+{
+"in": "deep.x.com.tr",
+"out": "x.com.tr"
+},
+{
+"in": "t.co",
+"out": "t.co"
+}
+],
+"find_preset": [
+{
+"in": "roblox",
+"out": "Roblox"
+},
+{
+"in": "X",
+"out": "X (Twitter)"
+},
+{
+"in": " x (twitter) ",
+"out": "X (Twitter)"
+},
+{
+"in": "yok",
+"out": null
+},
+{
+"in": "discord",
+"out": "Discord"
+},
+{
+"in": "INSTAGRAM",
+"out": "Instagram"
+},
+{
+"in": "x (",
+"out": null
+}
+],
+"group_seen": {
+"in": [
+[
+"apis.roblox.com",
+5
+],
+[
+"roblox.com",
+1
+],
+[
+"c.rbxcdn.com",
+2
+],
+[
+"b.rbxcdn.com",
+2
+],
+[
+"a.site.com.tr",
+3
+],
+[
+"site.com.tr",
+3
+],
+[
+"z.com",
+6
+]
+],
+"out": [
+[
+"roblox.com",
+6,
+[
+"apis.roblox.com",
+"roblox.com"
+]
+],
+[
+"site.com.tr",
+6,
+[
+"a.site.com.tr",
+"site.com.tr"
+]
+],
+[
+"z.com",
+6,
+[
+"z.com"
+]
+],
+[
+"rbxcdn.com",
+4,
+[
+"c.rbxcdn.com",
+"b.rbxcdn.com"
+]
+]
+]
+},
+"scenarios": [
+{
+"name": "mevcut bölüme ekle",
+"initial": "# başlık yorumu\n\n# --- Discord ---\ndiscord.com\ndiscord.gg\n\n# --- Kendi eklemelerin ---\nroblox.com\n",
+"steps": [
+{
+"op": [
+"add",
+[
+"site.com",
+"apis.roblox.com",
+"site.com"
+],
+"Kendi eklemelerin"
+],
+"result": [
+[
+"site.com"
+],
+[
+"apis.roblox.com"
+]
+],
+"text": "# başlık yorumu\n\n# --- Discord ---\ndiscord.com\ndiscord.gg\n\n# --- Kendi eklemelerin ---\nroblox.com\nsite.com\n",
+"domains": [
+"discord.com",
+"discord.gg",
+"roblox.com",
+"site.com"
+]
+}
+]
+},
+{
+"name": "yeni ve ortadaki bölüm",
+"initial": "# başlık yorumu\n\n# --- Discord ---\ndiscord.com\ndiscord.gg\n\n# --- Kendi eklemelerin ---\nroblox.com\n",
+"steps": [
+{
+"op": [
+"add",
+[
+"x.com",
+"twimg.com"
+],
+"X (Twitter)"
+],
+"result": [
+[
+"x.com",
+"twimg.com"
+],
+[]
+],
+"text": "# başlık yorumu\n\n# --- Discord ---\ndiscord.com\ndiscord.gg\n\n# --- Kendi eklemelerin ---\nroblox.com\n\n# --- X (Twitter) ---\nx.com\ntwimg.com\n",
+"domains": [
+"discord.com",
+"discord.gg",
+"roblox.com",
+"x.com",
+"twimg.com"
+]
+},
+{
+"op": [
+"add",
+[
+"discord.media"
+],
+"Discord"
+],
+"result": [
+[
+"discord.media"
+],
+[]
+],
+"text": "# başlık yorumu\n\n# --- Discord ---\ndiscord.com\ndiscord.gg\ndiscord.media\n\n# --- Kendi eklemelerin ---\nroblox.com\n\n# --- X (Twitter) ---\nx.com\ntwimg.com\n",
+"domains": [
+"discord.com",
+"discord.gg",
+"discord.media",
+"roblox.com",
+"x.com",
+"twimg.com"
+]
+}
+]
+},
+{
+"name": "hazır liste",
+"initial": "# başlık yorumu\n\n# --- Discord ---\ndiscord.com\ndiscord.gg\n\n# --- Kendi eklemelerin ---\nroblox.com\n",
+"steps": [
+{
+"op": [
+"add",
+[
+"roblox.com",
+"rbxcdn.com",
+"rbx.com",
+"robloxlabs.com"
+],
+"Roblox"
+],
+"result": [
+[
+"rbxcdn.com",
+"rbx.com",
+"robloxlabs.com"
+],
+[
+"roblox.com"
+]
+],
+"text": "# başlık yorumu\n\n# --- Discord ---\ndiscord.com\ndiscord.gg\n\n# --- Kendi eklemelerin ---\nroblox.com\n\n# --- Roblox ---\nrbxcdn.com\nrbx.com\nrobloxlabs.com\n",
+"domains": [
+"discord.com",
+"discord.gg",
+"roblox.com",
+"rbxcdn.com",
+"rbx.com",
+"robloxlabs.com"
+]
+},
+{
+"op": [
+"status"
+],
+"result": [
+[
+"Discord",
+2,
+17
+],
+[
+"Roblox",
+4,
+4
+],
+[
+"Instagram",
+0,
+3
+],
+[
+"X (Twitter)",
+0,
+4
+],
+[
+"Wattpad",
+0,
+1
+],
+[
+"Imgur",
+0,
+1
+]
+],
+"text": "# başlık yorumu\n\n# --- Discord ---\ndiscord.com\ndiscord.gg\n\n# --- Kendi eklemelerin ---\nroblox.com\n\n# --- Roblox ---\nrbxcdn.com\nrbx.com\nrobloxlabs.com\n",
+"domains": [
+"discord.com",
+"discord.gg",
+"roblox.com",
+"rbxcdn.com",
+"rbx.com",
+"robloxlabs.com"
+]
+},
+{
+"op": [
+"remove",
+[
+"roblox.com",
+"rbxcdn.com",
+"rbx.com",
+"robloxlabs.com"
+]
+],
+"result": [
+"roblox.com",
+"rbxcdn.com",
+"rbx.com",
+"robloxlabs.com"
+],
+"text": "# başlık yorumu\n\n# --- Discord ---\ndiscord.com\ndiscord.gg\n",
+"domains": [
+"discord.com",
+"discord.gg"
+]
+},
+{
+"op": [
+"status"
+],
+"result": [
+[
+"Discord",
+2,
+17
+],
+[
+"Roblox",
+0,
+4
+],
+[
+"Instagram",
+0,
+3
+],
+[
+"X (Twitter)",
+0,
+4
+],
+[
+"Wattpad",
+0,
+1
+],
+[
+"Imgur",
+0,
+1
+]
+],
+"text": "# başlık yorumu\n\n# --- Discord ---\ndiscord.com\ndiscord.gg\n",
+"domains": [
+"discord.com",
+"discord.gg"
+]
+}
+]
+},
+{
+"name": "silme ve boş bölüm",
+"initial": "# başlık yorumu\n\n# --- Discord ---\ndiscord.com\ndiscord.gg\n\n# --- Kendi eklemelerin ---\nroblox.com\n",
+"steps": [
+{
+"op": [
+"remove",
+[
+"roblox.com"
+]
+],
+"result": [
+"roblox.com"
+],
+"text": "# başlık yorumu\n\n# --- Discord ---\ndiscord.com\ndiscord.gg\n",
+"domains": [
+"discord.com",
+"discord.gg"
+]
+},
+{
+"op": [
+"remove",
+[
+"nothere.com"
+]
+],
+"result": [],
+"text": "# başlık yorumu\n\n# --- Discord ---\ndiscord.com\ndiscord.gg\n",
+"domains": [
+"discord.com",
+"discord.gg"
+]
+},
+{
+"op": [
+"remove",
+[
+"discord.com",
+"discord.gg"
+]
+],
+"result": [
+"discord.com",
+"discord.gg"
+],
+"text": "# başlık yorumu\n",
+"domains": []
+}
+]
+},
+{
+"name": "dosya yok",
+"initial": null,
+"steps": [
+{
+"op": [
+"add",
+[
+"site.com"
+],
+"Kendi eklemelerin"
+],
+"result": [
+[
+"site.com"
+],
+[]
+],
+"text": "# DPI atlatmanın uygulanacağı alan adları. Her satıra bir alan adı.\n# Alt alan adları otomatik dahildir. '#' ile başlayan satırlar yorumdur.\n\n# --- Kendi eklemelerin ---\nsite.com\n",
+"domains": [
+"site.com"
+]
+},
+{
+"op": [
+"sections"
+],
+"result": [
+[
+"Kendi eklemelerin",
+[
+"site.com"
+]
+]
+],
+"text": "# DPI atlatmanın uygulanacağı alan adları. Her satıra bir alan adı.\n# Alt alan adları otomatik dahildir. '#' ile başlayan satırlar yorumdur.\n\n# --- Kendi eklemelerin ---\nsite.com\n",
+"domains": [
+"site.com"
+]
+}
+]
+},
+{
+"name": "BOM, CRLF, yorumlar",
+"initial": "﻿# yorum\r\nbaşsız.com\r\n*.wild.net.\r\n# --- A ---\r\nx.com # satır sonu yorumu\r\n\r\n\r\n# ---  ---\r\ny.com\r\n# --- Boş ---\r\n# sadece yorum\r\n",
+"steps": [
+{
+"op": [
+"sections"
+],
+"result": [
+[
+"Diğer",
+[
+"başsız.com",
+"wild.net"
+]
+],
+[
+"A",
+[
+"x.com"
+]
+],
+[
+"Diğer",
+[
+"y.com"
+]
+]
+],
+"text": "﻿# yorum\nbaşsız.com\n*.wild.net.\n# --- A ---\nx.com # satır sonu yorumu\n\n\n# ---  ---\ny.com\n# --- Boş ---\n# sadece yorum\n",
+"domains": [
+"başsız.com",
+"wild.net",
+"x.com",
+"y.com"
+]
+},
+{
+"op": [
+"add",
+[
+"z.com"
+],
+"a"
+],
+"result": [
+[
+"z.com"
+],
+[]
+],
+"text": "# yorum\nbaşsız.com\n*.wild.net.\n# --- A ---\nx.com # satır sonu yorumu\nz.com\n\n\n# ---  ---\ny.com\n# --- Boş ---\n# sadece yorum\n",
+"domains": [
+"başsız.com",
+"wild.net",
+"x.com",
+"z.com",
+"y.com"
+]
+},
+{
+"op": [
+"add",
+[
+"q.com"
+],
+"Boş"
+],
+"result": [
+[
+"q.com"
+],
+[]
+],
+"text": "# yorum\nbaşsız.com\n*.wild.net.\n# --- A ---\nx.com # satır sonu yorumu\nz.com\n\n\n# ---  ---\ny.com\n# --- Boş ---\n# sadece yorum\nq.com\n",
+"domains": [
+"başsız.com",
+"wild.net",
+"x.com",
+"z.com",
+"y.com",
+"q.com"
+]
+},
+{
+"op": [
+"remove",
+[
+"x.com"
+]
+],
+"result": [
+"x.com"
+],
+"text": "# yorum\nbaşsız.com\n*.wild.net.\n# --- A ---\nz.com\n\n\n# ---  ---\ny.com\n# --- Boş ---\n# sadece yorum\nq.com\n",
+"domains": [
+"başsız.com",
+"wild.net",
+"z.com",
+"y.com",
+"q.com"
+]
+},
+{
+"op": [
+"export",
+null
+],
+"result": [
+5,
+"# Kendi DPI uygulama listesi. Kendi DPI > Uygulamalar > İçe aktar ile eklenir.\n\n# --- Diğer ---\nbaşsız.com\nwild.net\n\n# --- A ---\nz.com\n\n# --- Diğer ---\ny.com\n\n# --- Boş ---\nq.com\n"
+],
+"text": "# yorum\nbaşsız.com\n*.wild.net.\n# --- A ---\nz.com\n\n\n# ---  ---\ny.com\n# --- Boş ---\n# sadece yorum\nq.com\n",
+"domains": [
+"başsız.com",
+"wild.net",
+"z.com",
+"y.com",
+"q.com"
+]
+},
+{
+"op": [
+"export",
+[
+"Diğer"
+]
+],
+"result": [
+3,
+"# Kendi DPI uygulama listesi. Kendi DPI > Uygulamalar > İçe aktar ile eklenir.\n\n# --- Diğer ---\nbaşsız.com\nwild.net\n\n# --- Diğer ---\ny.com\n"
+],
+"text": "# yorum\nbaşsız.com\n*.wild.net.\n# --- A ---\nz.com\n\n\n# ---  ---\ny.com\n# --- Boş ---\n# sadece yorum\nq.com\n",
+"domains": [
+"başsız.com",
+"wild.net",
+"z.com",
+"y.com",
+"q.com"
+]
+}
+]
+},
+{
+"name": "içe aktar",
+"initial": "# başlık yorumu\n\n# --- Discord ---\ndiscord.com\ndiscord.gg\n\n# --- Kendi eklemelerin ---\nroblox.com\n",
+"steps": [
+{
+"op": [
+"import",
+"# --- Yeni #liste ---\nHTTPS://www.Yeni.com/x\ngeçersiz\nroblox.com\n# --- Boş ---\n1.2.3.4\nkök.org\n"
+],
+"result": [
+[
+"Yeni liste",
+[
+"yeni.com"
+],
+[
+"roblox.com"
+]
+],
+[
+"Boş",
+[
+"xn--kk-fka.org"
+],
+[]
+]
+],
+"text": "# başlık yorumu\n\n# --- Discord ---\ndiscord.com\ndiscord.gg\n\n# --- Kendi eklemelerin ---\nroblox.com\n\n# --- Yeni liste ---\nyeni.com\n\n# --- Boş ---\nxn--kk-fka.org\n",
+"domains": [
+"discord.com",
+"discord.gg",
+"roblox.com",
+"yeni.com",
+"xn--kk-fka.org"
+]
+},
+{
+"op": [
+"export",
+[
+"Yeni liste",
+"Discord"
+]
+],
+"result": [
+3,
+"# Kendi DPI uygulama listesi. Kendi DPI > Uygulamalar > İçe aktar ile eklenir.\n\n# --- Discord ---\ndiscord.com\ndiscord.gg\n\n# --- Yeni liste ---\nyeni.com\n"
+],
+"text": "# başlık yorumu\n\n# --- Discord ---\ndiscord.com\ndiscord.gg\n\n# --- Kendi eklemelerin ---\nroblox.com\n\n# --- Yeni liste ---\nyeni.com\n\n# --- Boş ---\nxn--kk-fka.org\n",
+"domains": [
+"discord.com",
+"discord.gg",
+"roblox.com",
+"yeni.com",
+"xn--kk-fka.org"
+]
+}
+]
+}
+],
+"presets": [
+[
+"Discord",
+[
+"discord.com",
+"discord.gg",
+"discord.media",
+"discord.new",
+"discord.gift",
+"discord.gifts",
+"discord.dev",
+"discord.co",
+"discord.app",
+"discordapp.com",
+"discordapp.net",
+"discordcdn.com",
+"discordstatus.com",
+"discord-activities.com",
+"discordsays.com",
+"discordactivities.com",
+"dis.gd"
+]
+],
+[
+"Roblox",
+[
+"roblox.com",
+"rbxcdn.com",
+"rbx.com",
+"robloxlabs.com"
+]
+],
+[
+"Instagram",
+[
+"instagram.com",
+"cdninstagram.com",
+"ig.me"
+]
+],
+[
+"X (Twitter)",
+[
+"x.com",
+"twitter.com",
+"twimg.com",
+"t.co"
+]
+],
+[
+"Wattpad",
+[
+"wattpad.com"
+]
+],
+[
+"Imgur",
+[
+"imgur.com"
+]
+]
+],
+"strategies": [
+[
+"1,midsni",
+"1,midsni",
+false
+],
+[
+"1,midsni ters",
+"1,midsni",
+true
+],
+[
+"2,sni ters",
+"2,sni",
+true
+],
+[
+"1,sni,midsni ters",
+"1,sni,midsni",
+true
+]
+]
+}

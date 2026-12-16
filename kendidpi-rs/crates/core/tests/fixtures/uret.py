@@ -182,11 +182,103 @@ def packet_fixtures() -> dict:
             "max_segment_payload": pl.MAX_SEGMENT_PAYLOAD}
 
 
+SAMPLE = """# başlık yorumu
+
+# --- Discord ---
+discord.com
+discord.gg
+
+# --- Kendi eklemelerin ---
+roblox.com
+"""
+
+
+def siteler_fixtures() -> dict:
+    import tempfile
+    import siteler as s
+
+    inputs = ["https://www.Roblox.com/games/123?x=1", "*.rbxcdn.com", "cdn.site.net:443",
+              "http://user@site.org/a", "ekşi.com", "İstanbul.com.tr", "ÇAĞRI.net", "", "roblox",
+              "1.2.3.4", "a..com", "-a.com", "has space.com", "  DISCORD.COM.  ", "www.x.com",
+              "ftp://files.example.org:21/x", "a" * 64 + ".com", "a" * 63 + ".com",
+              "sub_domain.com", "x.y.z.co.uk", "https://site.com\\path", "site.com#frag",
+              "site.com:abc", "user:pass@host.io:8080", "*.*.wild.com", "a.b",
+              "münchen.de", "xn--mnchen-3ya.de", "2a02::1", "[::1]:443", "localhost.",
+              "1x.123", "123.com", "a-.com", "a.-b.com", "https://", "www.", "*."]
+    normalize = [{"in": x, "out": s.normalize(x)} for x in inputs]
+    hosts = ["apis.roblox.com", "roblox.com", "cdn.site.com.tr", "a.b.co.uk", "x.io",
+             "WWW.Example.COM.", "com", "", "a.b.c.d.gen.tr", "s.k12.tr", "x.co.abc",
+             "deep.x.com.tr", "t.co"]
+    base = [{"in": h, "out": s.base_domain(h)} for h in hosts]
+    find = [{"in": n, "out": s.find_preset(n)} for n in
+            ("roblox", "X", " x (twitter) ", "yok", "discord", "INSTAGRAM", "x (")]
+    seen = [["apis.roblox.com", 5], ["roblox.com", 1], ["c.rbxcdn.com", 2], ["b.rbxcdn.com", 2],
+            ["a.site.com.tr", 3], ["site.com.tr", 3], ["z.com", 6]]
+    group = [[b, t, subs] for b, t, subs in s.group_seen(dict((h, c) for h, c in seen))]
+
+    # Dosya senaryoları: başlangıç metni + işlem dizisi -> her işlemin sonucu ve dosya metni
+    scenarios = []
+    def run(name, initial, ops):
+        d = tempfile.mkdtemp()
+        p = os.path.join(d, "domains.txt")
+        if initial is not None:
+            with open(p, "w", encoding="utf-8", newline="") as f:
+                f.write(initial)
+        steps = []
+        for op in ops:
+            if op[0] == "add":
+                r = s.add_domains(p, op[1], section=op[2])
+                res = [list(r[0]), list(r[1])]
+            elif op[0] == "remove":
+                res = s.remove_domains(p, op[1])
+            elif op[0] == "status":
+                res = [[k, v[0], v[1]] for k, v in s.preset_status(p).items()]
+            elif op[0] == "sections":
+                res = [[n, ds] for n, ds in s.read_sections(p)]
+            elif op[0] == "export":
+                out = os.path.join(d, "out.txt")
+                n = s.export_sections(p, out, op[1])
+                res = [n, open(out, encoding="utf-8").read()]
+            elif op[0] == "import":
+                src = os.path.join(d, "src.txt")
+                with open(src, "w", encoding="utf-8", newline="") as f:
+                    f.write(op[1])
+                res = [[a, b, c] for a, b, c in s.import_file(p, src)]
+            text = open(p, encoding="utf-8").read() if os.path.exists(p) else None
+            steps.append({"op": op, "result": res, "text": text,
+                          "domains": s.read_domains(p)})
+        scenarios.append({"name": name, "initial": initial, "steps": steps})
+
+    run("mevcut bölüme ekle", SAMPLE, [("add", ["site.com", "apis.roblox.com", "site.com"],
+                                        s.CUSTOM_SECTION)])
+    run("yeni ve ortadaki bölüm", SAMPLE, [("add", ["x.com", "twimg.com"], "X (Twitter)"),
+                                           ("add", ["discord.media"], "Discord")])
+    run("hazır liste", SAMPLE, [("add", s.PRESETS["Roblox"], "Roblox"), ("status",),
+                                ("remove", s.PRESETS["Roblox"]), ("status",)])
+    run("silme ve boş bölüm", SAMPLE, [("remove", ["roblox.com"]), ("remove", ["nothere.com"]),
+                                       ("remove", ["discord.com", "discord.gg"])])
+    run("dosya yok", None, [("add", ["site.com"], s.CUSTOM_SECTION), ("sections",)])
+    run("BOM, CRLF, yorumlar", "\ufeff# yorum\r\nbaşsız.com\r\n*.wild.net.\r\n"
+        "# --- A ---\r\nx.com # satır sonu yorumu\r\n\r\n\r\n# ---  ---\r\ny.com\r\n"
+        "# --- Boş ---\r\n# sadece yorum\r\n",
+        [("sections",), ("add", ["z.com"], "a"), ("add", ["q.com"], "Boş"),
+         ("remove", ["x.com"]), ("export", None), ("export", ["Diğer"])])
+    run("içe aktar", SAMPLE, [("import", "# --- Yeni #liste ---\nHTTPS://www.Yeni.com/x\n"
+                                         "geçersiz\nroblox.com\n# --- Boş ---\n1.2.3.4\n"
+                                         "kök.org\n"),
+                              ("export", ["Yeni liste", "Discord"])])
+    return {"normalize": normalize, "base_domain": base, "find_preset": find,
+            "group_seen": {"in": seen, "out": group}, "scenarios": scenarios,
+            "presets": [[k, v] for k, v in s.PRESETS.items()],
+            "strategies": [list(x) for x in s.STRATEGIES]}
+
+
 def main():
-    out = os.path.join(HERE, "packet.json")
-    with open(out, "w", encoding="utf-8") as f:
-        json.dump(packet_fixtures(), f, ensure_ascii=False, indent=0)
-    print(f"yazıldı: {out} ({os.path.getsize(out) // 1024} KB)")
+    for name, fn in (("packet.json", packet_fixtures), ("siteler.json", siteler_fixtures)):
+        out = os.path.join(HERE, name)
+        with open(out, "w", encoding="utf-8") as f:
+            json.dump(fn(), f, ensure_ascii=False, indent=0)
+        print(f"yazıldı: {out} ({os.path.getsize(out) // 1024} KB)")
 
 
 if __name__ == "__main__":
