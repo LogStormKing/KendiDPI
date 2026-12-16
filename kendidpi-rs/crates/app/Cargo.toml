@@ -1,0 +1,13 @@
+[package]
+name = "kendidpi-app"
+description = "KendiDPI.exe: komut satırı, arayüz ve tepsi"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "KendiDPI"
+path = "src/main.rs"
+
+[dependencies]
+kendidpi-engine.workspace = true

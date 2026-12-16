@@ -1,0 +1,9 @@
+[package]
+name = "kendidpi-engine"
+description = "Windows'a özgü kısım: WinDivert, DoH, Windows ağ API'leri, izleyici, güncelleyici"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+kendidpi-core.workspace = true
