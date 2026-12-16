@@ -3,6 +3,7 @@ name = "kendidpi-core"
 description = "İşletim sistemine bağımsız mantık: paket, TLS, DNS, alan adı listesi, kurallar"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 
 [dependencies]
