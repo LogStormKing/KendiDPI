@@ -1,0 +1,19 @@
+[package]
+name = "kendi-client"
+description = "Bağlanan taraf: tun → (TCP/IP yığını) → SOCKS5, fake-DNS, rota planı"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+kendi-core.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+thiserror.workspace = true
+ipstack = "1.1"
+libc = "0.2.191"
+tracing-subscriber.workspace = true
+
+[[bin]]
+name = "kendi-client"
+path = "src/bin/main.rs"

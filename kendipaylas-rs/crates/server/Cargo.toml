@@ -1,0 +1,23 @@
+[package]
+name = "kendi-server"
+description = "Paylaşan taraf: tek portta SOCKS5 + HTTP proxy, DNS, ClientHello bölme, PAC"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+kendi-core.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["rt", "macros"] }
+
+# PC'de test binary'si: `cargo run -p kendi-server` sonra curl ile dene.
+[[bin]]
+name = "kendi-server"
+path = "src/bin/main.rs"
+
+[dependencies.tracing-subscriber]
+workspace = true
