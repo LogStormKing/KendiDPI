@@ -39,7 +39,7 @@ import sys
 import time
 import urllib.request
 
-VERSION = "1.2"
+VERSION = "1.3"
 TTL = 65
 FROZEN = getattr(sys, "frozen", False)
 HERE = os.path.dirname(sys.executable if FROZEN else os.path.abspath(__file__))

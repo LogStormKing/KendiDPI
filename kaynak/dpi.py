@@ -65,7 +65,7 @@ import izleyici
 import packetlib as pl
 import siteler
 
-VERSION = "1.2"
+VERSION = "1.3"
 FROZEN = getattr(sys, "frozen", False)
 # exe olarak paketlendiyse dosyalar (WinDivert, domains.txt, logs) exe'nin yanında aranır
 HERE = os.path.dirname(sys.executable if FROZEN else os.path.abspath(__file__))
