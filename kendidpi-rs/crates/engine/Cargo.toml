@@ -8,3 +8,10 @@ license.workspace = true
 
 [dependencies]
 kendidpi-core.workspace = true
+libloading = "0.8"
+log = "0.4"
+native-tls = "0.2"
+ureq = { version = "2", default-features = false, features = ["native-tls"] }
+
+[dev-dependencies]
+tempfile = "3"
