@@ -11,4 +11,7 @@ name = "KendiDPI"
 path = "src/main.rs"
 
 [dependencies]
+chrono = { version = "0.4", default-features = false, features = ["std"] }
+kendidpi-core.workspace = true
 kendidpi-engine.workspace = true
+log = "0.4"

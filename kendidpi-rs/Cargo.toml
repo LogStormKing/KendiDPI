@@ -11,6 +11,7 @@ license = "MIT"   # ana repo ile aynı
 [workspace.dependencies]
 kendidpi-core = { path = "crates/core" }
 kendidpi-engine = { path = "crates/engine" }
+windows-sys = { version = "0.61", default-features = false }
 
 [profile.release]
 opt-level = "s"     # küçük exe
