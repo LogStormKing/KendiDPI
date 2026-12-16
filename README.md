@@ -105,7 +105,11 @@ Kayıtlar proje kökündeki `loglar\` klasörüne gider:
 - `ping_YYYY-MM-DD.csv`: her ölçüm (zaman, hedef, rtt_ms, durum, rol). 30 günden eskiler silinir.
 - `kesintiler_YYYY-MM-DD.csv`: başlangıç, bitiş, süre, tür (tam kesinti / yüksek gecikme). Silinmez.
 
-Kesinti başlayınca ve bitince Log sekmesine (konsol modunda konsola) tek satır uyarı düşer. Kesinti kuralı `kaynak\izleyici.py` içindeki `durum_degerlendir()` fonksiyonundadır.
+Kural (`kaynak\izleyici.py` → `durum_degerlendir()`):
+- **Tam kesinti:** art arda 3 turda (≈6 sn) iki hedef de yanıt vermezse. Başlangıç ilk yanıtsız turdur; tek bir tur yanıt verince biter. Hedeflerden biri yanıt veriyorsa kesinti sayılmaz.
+- **Yüksek gecikme:** son 15 turun (≈30 sn) medyanı 200 ms'yi geçerse. Tek tük yanıtsız turlar en kötü değer sayılır, uzun kesintinin turları sayılmaz. Bitmesi için medyanın 150 ms'nin altına inmesi gerekir (durumlar arasında gidip gelmesin diye). Tek bir sıçrama gecikme sayılmaz.
+
+Kesinti başlayınca ve bitince Log sekmesine (konsol modunda konsola) tek satır uyarı düşer.
 
 Kapatmak için Ayarlar → "Bağlantı izleyici" kutusunun işaretini kaldır (`ayarlar.json` → `"izleyici": false`). Tek bir çalıştırmada kapatmak için `--no-izleyici` kullan.
 

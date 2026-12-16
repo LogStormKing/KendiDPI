@@ -172,6 +172,83 @@ def test_rapor():
     assert os.path.basename(yol) == "rapor_2026-12-10_2026-12-10.txt"
 
 
+def _seri(rtts):
+    """[(a, b), ...] turlarını izleyicinin yapacağı gibi sırayla kurala verir; her turdaki
+    (durum, başlangıç_saniyesi) listesini döner."""
+    I._onceki = (I.DURUM_NORMAL, None)
+    son, out = [], []
+    for i, (a, b) in enumerate(rtts):
+        son.append(I.Olcum(T0 + dt.timedelta(seconds=2 * i), {"1.1.1.1": a, "8.8.8.8": b}))
+        r = I.durum_degerlendir(son[-I.PENCERE_UST_SINIR:])
+        durum, bas = r if isinstance(r, tuple) else (r, None)
+        out.append((durum, None if bas is None else int((bas - T0).total_seconds())))
+    return out
+
+
+N, K, G = I.DURUM_NORMAL, I.DURUM_KESINTI, I.DURUM_GECIKME
+
+
+def test_kural_tam_kesinti():
+    iyi = [(30, 40)] * 20
+    r = _seri(iyi + [(None, None)] * 2 + [(30, 40)])
+    assert all(d == N for d, _ in r)                         # 2 kayıp tur kesinti değil
+    r = _seri(iyi + [(None, None)] * 5 + [(30, 40)])
+    assert [d for d, _ in r[20:]] == [N, N, K, K, K, N]
+    assert r[22][1] == 40                                    # başlangıç: ilk yanıtsız tur (20. tur)
+    r = _seri(iyi + [(None, 40)] * 10)                       # bir hedef yanıt veriyor: hat ayakta
+    assert all(d == N for d, _ in r)
+
+
+def test_kural_yuksek_gecikme():
+    r = _seri([(30, 40)] * 20 + [(350, 400)] * 20)
+    durumlar = [d for d, _ in r]
+    assert G in durumlar and durumlar[:20] == [N] * 20
+    ilk = durumlar.index(G)
+    assert 20 < ilk < 20 + I.PENCERE                         # medyan dolunca, pencere dolmadan
+    assert r[ilk][1] == 40                                   # başlangıç: ilk yavaş tur
+    r = _seri([(30, 40)] * 20 + [(900, 900)] + [(30, 40)] * 5)
+    assert all(d == N for d, _ in r)                         # tek sıçrama gecikme değil
+    r = _seri([(30, None)] * 10 + [(300, 30)] * 10)          # en iyi hedef sayılır
+    assert all(d == N for d, _ in r)
+
+
+def test_kural_titreme_ve_kesinti_sonrasi():
+    # 300 ms'de gecikmeye girer; 180 ms (giriş eşiğinin altı, çıkış eşiğinin üstü) çıkarmaz
+    r = _seri([(300, 300)] * 20 + [(180, 180)] * 20)
+    assert r[-1][0] == G
+    r = _seri([(300, 300)] * 20 + [(100, 100)] * 20)
+    assert r[-1][0] == N
+    # uzun kesintiden sonra sahte "yüksek gecikme" oluşmaz
+    r = _seri([(30, 40)] * 20 + [(None, None)] * 10 + [(30, 40)] * 15)
+    assert [d for d, _ in r[30:]] == [N] * 15
+    # tek tük kayıplar en kötü değer sayılır: yarıdan fazlası kayıpsa gecikme
+    r = _seri([(30, 40)] * 15 + [(None, None), (None, None), (30, 40)] * 10)
+    assert G in [d for d, _ in r[15:]] and K not in [d for d, _ in r]
+
+
+def test_kural_seri_kopunca_durum_tasinmaz():
+    I._onceki = (I.DURUM_GECIKME, T0)
+    son = [I.Olcum(T0 + dt.timedelta(hours=1), {"1.1.1.1": 180, "8.8.8.8": 180})]
+    assert I.durum_degerlendir(son) == (N, None)             # 180 ms yeni seride normal
+
+
+def test_kural_izleyici_ile():
+    """Gerçek kural izleyicinin içinde: kesinti dönemi dosyaya yazılır."""
+    d = _tmpdir()
+    izl = _izleyici(d)
+    I._onceki = (I.DURUM_NORMAL, None)
+    for i in range(10):
+        _tur(izl, 2 * i, 30, 40)
+    for i in range(10, 15):
+        _tur(izl, 2 * i, None, None)
+    assert izl.durum == K
+    _tur(izl, 30, 30, 40)
+    assert izl.durum == N
+    satirlar = _oku(os.path.join(d, "kesintiler_2026-12-10.csv"))
+    assert len(satirlar) == 2 and satirlar[1][4] == K, satirlar
+    assert "T20:00:20" in satirlar[1][0] and satirlar[1][2] == "10"   # ilk yanıtsız tur, 10 sn
+
+
 def test_gercek_ping():
     if os.name != "nt":
         return

@@ -64,7 +64,7 @@ KESINTI_BASLIK = ["baslangic", "bitis", "sure_sn", "sure", "tur", "not"]
 
 
 # ==========================================================================
-# Kesinti tespit kuralı  (BU BÖLÜMÜ SEN YAZACAKSIN)
+# Kesinti tespit kuralı
 # ==========================================================================
 
 class Olcum(NamedTuple):
@@ -84,7 +84,7 @@ class Olcum(NamedTuple):
         return min(ok) if ok else None
 
 
-# Kural parametreleri. Değerleri sen belirle; durum_degerlendir bunları kullanmalı.
+# Kural parametreleri (durum_degerlendir kullanır).
 ARDISIK_TIMEOUT = 3      # tam kesinti: kaç ardışık turda İKİ hedef de yanıtsız olmalı
 GECIKME_ESIK_MS = 200    # bu RTT'nin üstü "yüksek" sayılır
 PENCERE = 15             # yüksek gecikme için bakılacak son tur sayısı (15 tur ≈ 30 sn)
@@ -119,9 +119,65 @@ def durum_degerlendir(son_olcumler: List[Olcum]):
         biraz farklı olabilir; o zaman önceki durumu bilmen gerekir (modül düzeyinde
         bir değişkende tutabilirsin).
     """
-    # TODO: kesinti kuralını buraya yaz. Şimdilik hiçbir dönem kesinti sayılmaz;
-    #       ping kayıtları yine de tutulur ve raporun ping bölümü çalışır.
-    return DURUM_NORMAL
+    global _onceki
+    if not son_olcumler:
+        _onceki = (DURUM_NORMAL, None)
+        return DURUM_NORMAL
+    # Önceki değerlendirme bu serinin bir önceki turunda mıydı? Değilse (uyku / donma sonrası
+    # seri yeniden başladı) eski durum taşınmaz.
+    onceki_durum, onceki_zaman = _onceki
+    if len(son_olcumler) < 2 or son_olcumler[-2].zaman != onceki_zaman:
+        onceki_durum = DURUM_NORMAL
+
+    # 1) Tam kesinti: sondaki yanıtsız seri yeterince uzun mu? Başlangıç = serinin ilk turu.
+    seri = 0
+    for o in reversed(son_olcumler):
+        if not o.hepsi_yanitsiz:
+            break
+        seri += 1
+    if seri >= ARDISIK_TIMEOUT:
+        sonuc = (DURUM_KESINTI, son_olcumler[-seri].zaman)
+    else:
+        sonuc = _gecikme(son_olcumler, onceki_durum)
+    _onceki = (sonuc[0], son_olcumler[-1].zaman)
+    return sonuc
+
+
+GECIKME_CIKIS_MS = int(GECIKME_ESIK_MS * 0.75)   # yüksek gecikmeden çıkış eşiği (titreme önler)
+_onceki = (DURUM_NORMAL, None)                    # (son durum, o turun zamanı)
+
+
+def _gecikme(son_olcumler: List[Olcum], onceki_durum: str):
+    """Son PENCERE turun medyanına göre yüksek gecikme mi. Uzun kesinti serilerinin turları
+    (ARDISIK_TIMEOUT ve üstü) hesaba katılmaz: kesinti bitince sahte gecikme dönemi
+    oluşmasın. Tek tük yanıtsız turlar en kötü değer sayılır: kayıp paket, yavaş paketten
+    iyi değildir."""
+    pencere = son_olcumler[-PENCERE:]
+    yanitsiz = [o.hepsi_yanitsiz for o in pencere]
+    ornek = []
+    i = 0
+    while i < len(pencere):
+        if yanitsiz[i]:
+            j = i
+            while j < len(pencere) and yanitsiz[j]:
+                j += 1
+            if j - i < ARDISIK_TIMEOUT:
+                ornek.extend([float("inf")] * (j - i))
+            i = j
+        else:
+            ornek.append(pencere[i].en_iyi_rtt)
+            i += 1
+    if len(ornek) < (PENCERE + 1) // 2:
+        return (onceki_durum if onceki_durum == DURUM_GECIKME else DURUM_NORMAL), None
+    ornek.sort()
+    n = len(ornek)
+    medyan = ornek[n // 2] if n % 2 else (ornek[n // 2 - 1] + ornek[n // 2]) / 2
+    esik = GECIKME_CIKIS_MS if onceki_durum == DURUM_GECIKME else GECIKME_ESIK_MS
+    if medyan > esik:
+        ilk_kotu = next((o.zaman for o in pencere
+                         if o.en_iyi_rtt is None or o.en_iyi_rtt > GECIKME_ESIK_MS), None)
+        return DURUM_GECIKME, ilk_kotu
+    return DURUM_NORMAL, None
 
 
 # ==========================================================================
