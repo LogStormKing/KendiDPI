@@ -273,8 +273,371 @@ def siteler_fixtures() -> dict:
             "strategies": [list(x) for x in s.STRATEGIES]}
 
 
+def fb(x):
+    """float -> IEEE-754 bitleri (hex). JSON'daki ondalık gösterim Rust'ta farklı yuvarlanmasın."""
+    return None if x is None else struct.pack(">d", x).hex()
+
+
+def izleyici_fixtures() -> dict:
+    """izleyici.py: GERÇEK Izleyici (ping=None, ag_gecidi=None) + GERÇEK durum_degerlendir ile
+    senaryolar (her turdan sonraki durum, oluşan dosyaların baytları, rapor metinleri) ve
+    yardımcıların (sure_metni, _Kova, _yuzde, _sayi) çıktıları."""
+    import csv
+    import datetime as dt
+    import io
+    import logging
+    import shutil
+    import tempfile
+    import izleyici as I
+
+    dpi_log = logging.getLogger("dpi")
+    eski_disabled = dpi_log.disabled
+    dpi_log.disabled = True              # konsola uyarı basılmasın; davranışı etkilemez
+
+    TZ3 = dt.timezone(dt.timedelta(hours=3))
+    TZ0 = dt.timezone(dt.timedelta(0))
+    T0 = dt.datetime(2026, 12, 10, 20, 0, 0, tzinfo=TZ3)
+    SIMDI = dt.datetime(2026, 12, 12, 9, 0)
+    YOK = object()                       # "ağ geçidi yok" (None = ağ geçidi yanıtsız)
+
+    def SN(n):
+        return dt.timedelta(seconds=n)
+
+    def G(a, b, c):
+        return dt.date(a, b, c)
+
+    def iso(t):
+        return None if t is None else t.isoformat(timespec="seconds")
+
+    IYI = [(30, 41), (32, 38), (29, 45), (35, 40), (31, 39), (33, 44), (30, 42)]
+
+    def iyi(n):
+        return [IYI[i % len(IYI)] for i in range(n)]
+
+    def yok(n):
+        return [(None, None)] * n
+
+    senaryolar = []
+
+    class Sc:
+        def __init__(self, ad):
+            I._onceki = (I.DURUM_NORMAL, None)        # her senaryo temiz kural durumuyla
+            self.ad = ad
+            self.d = tempfile.mkdtemp(prefix="kd_izl_fx_")
+            self.izl = I.Izleyici(self.d, ping=None, ag_gecidi=None)
+            self.adimlar = []
+
+        def _durum(self, adim):
+            adim.update({"durum": self.izl.durum, "olay_baslangic": iso(self.izl.olay_baslangic),
+                         "son_uzunluk": len(self.izl._son),
+                         "bekleyen": sum(len(v[1]) for v in self.izl._bekleyen.values())})
+            self.adimlar.append(adim)
+
+        def tur(self, zaman, sonuc, gecit=None):
+            self.izl.tur_isle(zaman, {ip: (rtt, durum) for ip, rtt, durum in sonuc}, gecit)
+            self._durum({"tur": {"zaman": iso(zaman), "sonuc": [list(x) for x in sonuc],
+                                 "gecit": gecit}})
+
+        def iki(self, zaman, a, b, gw=YOK):
+            s = [("1.1.1.1", a, "ok" if a is not None else "zaman aşımı"),
+                 ("8.8.8.8", b, "ok" if b is not None else "zaman aşımı")]
+            gecit = None
+            if gw is not YOK:
+                gecit = "192.168.1.1"
+                s.append((gecit, gw, "ok" if gw is not None else "zaman aşımı"))
+            self.tur(zaman, s, gecit)
+
+        def seri(self, bas, rtts, gw=YOK, aralik=2):
+            t = bas
+            for i, (a, b) in enumerate(rtts):
+                self.iki(t, a, b, gw[i] if isinstance(gw, list) else gw)
+                t += SN(aralik)
+            return t
+
+        def kapat(self, notu="program kapandı / izleyici durdu; dönem burada kesildi"):
+            # Izleyici._dongu'nun finally bloğunun aynısı
+            izl = self.izl
+            son = izl._son[-1].zaman if izl._son else izl.saat()
+            izl._olayi_kapat(son, notu)
+            izl._bekleyenleri_yaz()
+            self._durum({"kapat": notu})
+
+        def temizlik(self, gun):
+            self.izl._gunluk_temizlik(gun)
+            self.adimlar.append({"temizlik": gun.isoformat()})
+
+        def dosya(self, ad, veri: bytes):
+            with open(os.path.join(self.d, ad), "wb") as f:
+                f.write(veri)
+            # Girdi dosyası UTF-8 metin olarak saklanır (JSON boyutu); sondaki "dosyalar" hex'tir.
+            self.adimlar.append({"dosya": ad, "metin": veri.decode("utf-8")})
+
+        def engelle(self, ad):          # aynı adda klasör: dosya açılamaz (Excel kilidi gibi)
+            os.mkdir(os.path.join(self.d, ad))
+            self.adimlar.append({"engelle": ad})
+
+        def serbest(self, ad):
+            os.rmdir(os.path.join(self.d, ad))
+            self.adimlar.append({"serbest": ad})
+
+        def rapor(self, bas, bit):
+            metin = I.rapor_metni(self.d, bas, bit, simdi=SIMDI)
+            self.adimlar.append({"rapor": {"bas": bas.isoformat(), "bit": bit.isoformat(),
+                                           "simdi": SIMDI.isoformat()}, "metin": metin})
+
+        def rapor_yaz(self, bas, bit):
+            # rapor_yaz simdi almaz (now() kullanır): sabit saat için rapor_metni geçici sarılır
+            asil = I.rapor_metni
+            I.rapor_metni = lambda k, b, e, simdi=None: asil(k, b, e, simdi=SIMDI)
+            try:
+                yol, metin = I.rapor_yaz(self.d, bas, bit)
+            finally:
+                I.rapor_metni = asil
+            self.adimlar.append({"rapor_yaz": {"bas": bas.isoformat(), "bit": bit.isoformat(),
+                                               "simdi": SIMDI.isoformat()},
+                                 "yol": os.path.basename(yol), "metin": metin})
+
+        def bitir(self):
+            dosyalar = {}
+            for ad in sorted(os.listdir(self.d)):
+                p = os.path.join(self.d, ad)
+                if os.path.isfile(p):
+                    with open(p, "rb") as f:
+                        dosyalar[ad] = f.read().hex()
+            senaryolar.append({"ad": self.ad, "adimlar": self.adimlar, "dosyalar": dosyalar})
+            shutil.rmtree(self.d)
+
+    G9, G10, G11, G12 = G(2026, 12, 9), G(2026, 12, 10), G(2026, 12, 11), G(2026, 12, 12)
+    try:
+        sc = Sc("normal")
+        sc.seri(T0, iyi(20))
+        sc.rapor(G10, G10)
+        sc.rapor(G9, G11)
+        sc.rapor(G(2026, 1, 1), G(2026, 1, 3))            # hiç veri yok
+        sc.kapat()
+        sc.bitir()
+
+        sc = Sc("kısa kayıp")
+        t = sc.seri(T0, iyi(10) + yok(2) + iyi(5) + [(None, 40)] * 3 + [(35, None)] * 2)
+        sc.tur(t, [("1.1.1.1", None, "zaman aşımı")])     # tek hedefli tur
+        t = sc.seri(t + SN(2), yok(1) + iyi(3))
+        sc.tur(t, [("1.1.1.1", 30, "ok"), ("8.8.8.8", 31, "ok"), ("9.9.9.9", 12, "ok")])
+        t = sc.seri(t + SN(2), yok(2) + iyi(10))
+        sc.rapor(G10, G10)
+        sc.kapat()
+        sc.bitir()
+
+        sc = Sc("tam kesinti")
+        sc.seri(T0, iyi(10) + yok(6) + iyi(10) + yok(3) + iyi(2) + yok(5))
+        sc.kapat()                                          # kesinti sürerken kapandı
+        sc.rapor(G10, G10)
+        sc.bitir()
+
+        sc = Sc("yüksek gecikme")
+        t = sc.seri(T0, iyi(20) + [(350, 400)] * 20 + iyi(15))
+        sc.seri(t, [(250, 260), (None, None), (240, 900), (210, 205)] * 6 + iyi(16))
+        sc.rapor(G10, G10)
+        sc.rapor_yaz(G10, G10)
+        sc.bitir()
+
+        sc = Sc("titreme")
+        t = sc.seri(T0, [(300, 300)] * 20 + [(180, 180)] * 20 + [(100, 100)] * 20)
+        t = sc.seri(t, iyi(15) + [(None, None), (None, None), (30, 40)] * 10 + iyi(10))
+        sc.seri(t, [(210, 190), (140, 160), (199, 201), (151, 149)] * 10 + iyi(15))
+        sc.rapor(G10, G10)
+        sc.bitir()
+
+        sc = Sc("ağ geçitli")
+        t = sc.seri(T0, iyi(5), gw=2)
+        t = sc.seri(t, yok(5), gw=3)
+        t = sc.seri(t, yok(4), gw=None)                    # ağ geçidi de yanıtsız
+        t = sc.seri(t, iyi(5), gw=[1, 2, None, 4, 5])
+        sc.tur(t, [("1.1.1.1", 30, "ok"), ("8.8.8.8", 31, "ok")], "8.8.8.8")  # geçit = hedef
+        t += SN(2)
+        sc.tur(t, [("1.1.1.1", None, 'hata "x", y'), ("8.8.8.8", None, "satır\nsonu"),
+                   ("192.168.1.1", 3, "ok\r")], "192.168.1.1")   # CSV tırnaklama
+        sc.seri(t + SN(2), iyi(3), gw=2)
+        sc.rapor(G10, G10)
+        sc.kapat()
+        sc.bitir()
+
+        sc = Sc("uyku")
+        t = sc.seri(T0, iyi(5) + yok(4))
+        t = sc.seri(t + SN(598), iyi(5))                   # 10 dk boşluk
+        t = sc.seri(t, [(350, 400)] * 15)
+        t = sc.seri(t + SN(9), [(350, 400)] * 3)           # 11 sn: seri kopar
+        sc.seri(t + SN(8), [(350, 400)] * 12 + iyi(15))    # tam 10 sn: kopmaz
+        sc.rapor(G10, G10)
+        sc.bitir()
+
+        sc = Sc("gün değişimi")
+        t = sc.seri(dt.datetime(2026, 12, 10, 23, 59, 40, tzinfo=TZ3), iyi(6) + yok(4))
+        sc.seri(t + SN(2), yok(2) + iyi(10))               # 23:59:58 -> 00:00:02
+        sc.rapor(G10, G10)
+        sc.rapor(G11, G11)
+        sc.rapor(G10, G11)
+        sc.rapor(G9, G12)
+        sc.rapor_yaz(G10, G11)
+        sc.bitir()
+
+        sc = Sc("+00:00")
+        sc.seri(dt.datetime(2026, 12, 10, 2, 59, 30, tzinfo=TZ0),
+                iyi(5) + yok(4) + iyi(3) + [(320, 330)] * 12 + iyi(12))
+        sc.rapor(G10, G10)
+        sc.bitir()
+
+        sc = Sc("saat dilimi değişimi")
+        t = sc.seri(T0, iyi(5) + yok(3))
+        t = sc.seri(t.astimezone(TZ0), yok(2) + iyi(5))     # aynı anlar, +00:00 ile
+        sc.seri((t - SN(2)).astimezone(TZ3), iyi(2) + yok(3) + iyi(2))   # tekrar eden an
+        sc.rapor(G10, G10)
+        sc.bitir()
+
+        sc = Sc("kilitli dosya")
+        sc.engelle("ping_2026-12-10.csv")
+        t = sc.seri(T0, iyi(3) + yok(4))
+        sc.engelle("kesintiler_2026-12-10.csv")
+        t = sc.seri(t, iyi(2))                             # kesinti kapanır, satırı bekler
+        sc.serbest("ping_2026-12-10.csv")
+        t = sc.seri(t, iyi(2))
+        sc.serbest("kesintiler_2026-12-10.csv")
+        sc.seri(t, iyi(1))
+        sc.rapor(G10, G10)
+        sc.bitir()
+
+        # Elle yazılmış / bozuk dosyalar, temizlik, uzun listeler
+        sc = Sc("elle yazılmış dosyalar")
+        for ad in ("ping_2026-11-01.csv", "ping_2026-11-10.csv", "ping_2026-13-01.csv",
+                   "ping_x.csv", "PING_2026-01-01.csv", "ping_0000-01-01.csv",
+                   "kesintiler_2026-01-01.csv", "rapor_x.txt"):
+            sc.dosya(ad, b"zaman\r\n")
+        elle_ping = (
+            "zaman,hedef,rtt_ms,durum,rol\n"
+            "2026-12-09T05:00:00+03:00,1.1.1.1,25,ok,hedef\n"
+            "2026-12-09T05:00:00+03:00,8.8.8.8,,zaman aşımı,hedef\n"
+            "2026-12-09T05:00:00+03:00,10.0.0.1,3,ok,ağ geçidi\n"
+            "\n"
+            "2026-12-09 05:00:02,1.1.1.1,,ok,\n"
+            "2026-12-09 05:00:02,8.8.8.8,,zaman aşımı,hedef\n"
+            "2026-12-09 05:00:02,10.0.0.1,4,ok,ağ geçidi\n"
+            "2026-12-09 05:00:04,8.8.8.8,abc,ok,hedef\n"
+            "2026-12-09T05:00:06Z,1.1.1.1,\"31\",ok,hedef\n"
+            "2026-12-09T05:00:06Z,8.8.8.8,33,\"a \"\"q\"\", b\",bilinmeyen\n"
+            "bozuk,1.1.1.1,5,ok,hedef\n"
+            "2026-12-09T23:59:59.5+00:00,1.1.1.1,999,ok\n"
+            "2026-12-09T12:00,1.1.1.1, 44 ,ok,hedef\n"
+            "2026-12-09,8.8.8.8,+7,ok,hedef\n"
+            "2026-12-09T13:00:00+0300,1.1.1.1,1_000,ok,hedef\n"
+            "2026-12-09T14:00:00+03,1.1.1.1,12,ok,hedef,fazla,alan\n"
+            "2026-12-09T25:00:00,1.1.1.1,5,ok,hedef\n"
+            "\"2026-12-09T15:00:00+03:00\",1.1.1.1,5,ok,ağ geçidi\n"
+            "2026-12-09T15:00:00+03:00,8.8.8.8,6,ok,hedef\n"
+            "2026-12-09T16:00:00+03:00,1.1.1.1,7,ok,\"hedef\ndevam\"\n"
+            "2026-12-09T17:00:00+03:00,1.1.1.1,-5,ok,hedef\n"
+            "2026-12-09T17:00:00.123456789+03:00,8.8.8.8,9,ok,hedef\n"
+            "2026-12-09T18:00:00-05:30,8.8.8.8,11,ok,hedef\n"
+            "2026-12-09T19:00:00+03:00,8.8.8.8,1__0,ok,hedef\n"
+            "x\"y,1.1.1.1,2,ok,hedef\n"
+            "2026-12-09T20:00:00+03:00,1.1.1.1,8,ok,\"ağ \"g\"eçidi\n"   # tırnaktan sonra harf
+            "2026-12-09T20:00:00+03:00,8.8.8.8,9,ok,\"ağ geçidi")        # kapanmamış tırnak
+        sc.dosya("ping_2026-12-09.csv", elle_ping.encode("utf-8"))
+
+        rnd = random.Random(42)                    # 1000+ tur: binlik ayırıcı, tüm dilimler
+        sat = ["zaman,hedef,rtt_ms,durum,rol"]
+        b8 = dt.datetime(2026, 12, 8, 0, 0, 30, tzinfo=TZ3)
+        for i in range(1100):
+            ts = iso(b8 + dt.timedelta(minutes=i * 1.3))
+            for ip in ("1.1.1.1", "8.8.8.8"):
+                r = None if rnd.random() < 0.05 else rnd.choice([rnd.randint(10, 60),
+                                                                 rnd.randint(60, 400)])
+                sat.append(f"{ts},{ip},{'' if r is None else r},"
+                           f"{'ok' if r is not None else 'zaman aşımı'},hedef")
+            if i % 7 == 0:
+                sat.append(f"{ts},192.168.1.1,{'' if i % 21 == 0 else rnd.randint(1, 5)},ok,ağ geçidi")
+        sc.dosya("ping_2026-12-08.csv", ("\ufeff" + "".join(
+            s + ("\r" if k % 13 == 5 else "\r\n") for k, s in enumerate(sat))).encode("utf-8"))
+
+        rnd = random.Random(43)
+        buf = io.StringIO()
+        w = csv.writer(buf)
+        w.writerow(I.KESINTI_BASLIK)
+        b9 = dt.datetime(2026, 12, 9, 0, 0, 0, tzinfo=TZ3)
+        for i in range(305):
+            bas = b9 + SN(rnd.randint(0, 86000))
+            sure = rnd.randint(6, 400)
+            b = bas if i % 5 else bas.astimezone(TZ0)
+            w.writerow([iso(b), iso(b + SN(sure)), sure, I.sure_metni(sure), I.DURUM_KESINTI,
+                        "" if i % 4 else "not, virgüllü"])
+        for i, sure in enumerate([30, 30, 45, 45, 45, 60, 60, 90, 120, 120, 120, 120, 15, 15, 15,
+                                  200, 200, 75, 75, 75, 75, 10, 10, 3600, 3725]):
+            bas = b9 + SN(3000 + 997 * i)
+            w.writerow([iso(bas), iso(bas + SN(sure)), sure, I.sure_metni(sure), I.DURUM_GECIKME, ""])
+        w.writerow(["2026-12-09T01:00:00+03:00", "2026-12-09T01:00:10+03:00", "on", "", I.DURUM_KESINTI])
+        w.writerow(["2026-12-09T01:00:00+03:00", "2026-12-09T01:00:10+03:00", 10, "", "bilinmeyen"])
+        w.writerow(["2026-12-09T02:00:00+03:00", "2026-12-09T01:59:55+03:00", -5, "", I.DURUM_KESINTI])
+        w.writerow(["2026-12-09T02:30:00+03:00", "2026-12-09T02:30:12+03:00", " 12 ", "",
+                    I.DURUM_KESINTI, "boşluklu"])
+        w.writerow(["2026-12-09T03:00:00+03:00", "2026-12-09T03:00:10+03:00", 10, "10 sn"])
+        w.writerow(["2026-12-09T04:00:00+03:00", "2026-12-09T01:00:04+00:00", 4, "", I.DURUM_KESINTI, "b"])
+        w.writerow(["2026-12-09T01:00:00+00:00", "2026-12-09T04:00:04+03:00", 4, "", I.DURUM_KESINTI, "a"])
+        w.writerow(["x", "y"])
+        sc.dosya("kesintiler_2026-12-09.csv", buf.getvalue().encode("utf-8"))
+        sc.dosya("kesintiler_2026-12-10.csv", (
+            "\ufeffbaslangic,bitis,sure_sn,sure,tur,not\r\n"
+            "2026-12-10T19:00:00+03:00,2026-12-10T19:00:30+03:00,30,30 sn,tam kesinti,elle"
+        ).encode("utf-8"))                         # sonda satır sonu yok: yeni satır bitişir
+        sc.temizlik(G10)
+        sc.temizlik(G10)
+        sc.seri(T0, iyi(3) + yok(4) + iyi(2))
+        sc.temizlik(G11)
+        sc.rapor(G(2026, 12, 8), G10)
+        sc.rapor(G9, G9)
+        sc.rapor(G10, G10)
+        sc.rapor_yaz(G(2026, 12, 8), G10)
+        sc.bitir()
+
+        # Yardımcılar
+        sure = [x * 0.5 for x in range(0, 260)] + [
+            0.4, 0.6, 59.4, 59.5, 60.5, 61.5, 3599.4, 3599.5, 3600.5, 3725, 3725.5, 86399.5,
+            90061, 360000, -0.5, -1.5, -5, -3725, 1e9 + 0.5]
+        sure_metni = [[fb(float(x)), I.sure_metni(x)] for x in sure]
+
+        rnd = random.Random(7)
+        PS = [0, 0.0005, 0.001, 0.0015, 0.0025, 0.5, 1, 10, 25, 33.3335, 50, 50.0005, 50.0015,
+              50.0025, 66.6665, 75, 90, 95, 99, 99.9, 99.9995, 100, 100.0005, 101]
+        kovalar = []
+        for degerler, kayip in ((list(range(1, 101)), 1), ([5], 0), ([], 3), ([], 0),
+                                ([10, 20], 0), ([1, 2, 3], 2), ([7] * 9 + [8], 0),
+                                ([rnd.randint(1, 500) for _ in range(997)], 13),
+                                ([rnd.randint(0, 3) for _ in range(40)], 0),
+                                ([-5, 0, 3, 3, 1000000], 1), ([1, 2] * 1000, 7)):
+            k = I._Kova()
+            for v in degerler:
+                k.ekle(v)
+            for _ in range(kayip):
+                k.ekle(None)
+            kovalar.append({"degerler": degerler, "kayip": kayip,
+                            "yuzdelik": [[fb(float(p)), k.yuzdelik(p)] for p in PS],
+                            "ustu": [[e, fb(k.ustu_orani(e))] for e in (-10, 0, 3, 10, 100, 200, 499)],
+                            "kayip_orani": fb(k.kayip_orani), "yanit": k.yanit, "toplam": k.toplam})
+
+        xs = [k / n for n in range(1, 41) for k in range(0, n + 1)] + [
+            0.125, 0.135, 0.005, 0.015, 0.025, 0.0125, 0.00125, 0.000125, 0.5, 1.0, 0.0, 0.9995,
+            0.99995, 0.999995, 1 / 3, 2 / 3, 1 / 101, 6 / 12, 1e-9, 123.456]
+        yuzde = [[fb(x), b, I._yuzde(x, b)] for x in xs for b in (0, 1, 2)]
+        yuzde += [[None, b, I._yuzde(None, b)] for b in (0, 1, 2)]
+        sayi = [[n, I._sayi(n)] for n in (0, 7, 999, 1000, 1001, 12345, 999999, 1000000,
+                                         1234567890)]
+        return {"senaryolar": senaryolar, "sure_metni": sure_metni, "kovalar": kovalar,
+                "yuzde": yuzde, "sayi": sayi}
+    finally:
+        dpi_log.disabled = eski_disabled
+        I._onceki = (I.DURUM_NORMAL, None)
+
+
 def main():
-    for name, fn in (("packet.json", packet_fixtures), ("siteler.json", siteler_fixtures)):
+    for name, fn in (("packet.json", packet_fixtures), ("siteler.json", siteler_fixtures),
+                     ("izleyici.json", izleyici_fixtures)):
         out = os.path.join(HERE, name)
         with open(out, "w", encoding="utf-8") as f:
             json.dump(fn(), f, ensure_ascii=False, indent=0)

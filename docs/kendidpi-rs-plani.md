@@ -145,6 +145,9 @@ Bitti:
 - `core/domains.rs`, `strategy.rs` (siteler + StrategyStore): 8 test + dosya senaryoları (`tests/domains.rs`).
 - Altın veri üreticisi: `crates/core/tests/fixtures/uret.py` (packet.json, siteler.json üretir).
 
+Yarım (testsiz commit'li): `core/monitor.rs` yazıldı ve derleniyor, uret.py'de izleyici_fixtures() var, izleyici.json üretildi.
+Eksik: tests/monitor.rs (test_izleyici'nin 12 testi + izleyici.json karşılaştırması) ve hataların düzeltilmesi.
+
 Sırada:
 1. `core/monitor.rs` (izleyici.py): Olcum, Durum enum, `Kural` trait + VarsayilanKural (durum_degerlendir +
    _gecikme, durum modül değişkeni yerine struct'ta), sure_metni (round half-even), Kova, Izleyici'nin tur_isle /
