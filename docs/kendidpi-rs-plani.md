@@ -135,3 +135,26 @@ Her aşama ayrı bir dalda ilerler, sonunda testler geçer ve commit atılır. A
 - **Toast bildirimleri:** Paketlenmemiş uygulamada AUMID gerekiyor. Yedek olarak tepsi balonu var.
 - **Antivirüs:** Rust exe'si de imzasız. Yanlış alarm azalır ama sıfırlanmaz. Asıl çözüm kod imzası.
 - **Süre:** Toplam iş Python kodunun boyutuna (~6.400 satır) yakın. Aşama 1–2 en büyük parça.
+
+## İlerleme notu (devir için)
+
+Aşama 1 sürüyor, `kendidpi-rs` dalı (GitHub'a gönderilmedi). `cargo test -p kendidpi-core`: 33 test geçiyor.
+
+Bitti:
+- `core/packet.rs`, `tls.rs`, `dns.rs` (packetlib): 14 Python testi + altın veriler (`tests/packet.rs`, `tests/packet_golden.rs`).
+- `core/domains.rs`, `strategy.rs` (siteler + StrategyStore): 8 test + dosya senaryoları (`tests/domains.rs`).
+- Altın veri üreticisi: `crates/core/tests/fixtures/uret.py` (packet.json, siteler.json üretir).
+
+Sırada:
+1. `core/monitor.rs` (izleyici.py): Olcum, Durum enum, `Kural` trait + VarsayilanKural (durum_degerlendir +
+   _gecikme, durum modül değişkeni yerine struct'ta), sure_metni (round half-even), Kova, Izleyici'nin tur_isle /
+   olayi_kapat / CSV yazımı (BOM yalnız yeni dosyada, \r\n, QUOTE_MINIMAL), eski_pingleri_sil, rapor_metni,
+   rapor_yaz (utf-8-sig, \r\n). Ping thread'i (_dongu) Aşama 3'te engine'e. chrono (default-features=false,
+   features=["std"]) ve log eklenecek. uret.py'ye izleyici senaryosu eklenip CSV'ler ve rapor metni bayt bayt
+   karşılaştırılacak. test_izleyici'deki 12 test (gercek_ping hariç) taşınacak.
+2. `core/hotspot.rs` (ag.py: hotspot_reason, ttl_state, ttl_drifted, fmt_bytes, Counter, parse_netinfo) +
+   test_ozellikler'in saf testleri.
+3. `core/update.rs` (guncelleme.py saf kısmı: parse_version, is_newer, parse_release, parse_sums, should_offer)
+   + test_guncelleme'nin saf testleri; `core/settings.rs` (ayarlar.py, bilinmeyen anahtarlar korunur);
+   site_testi kararları (verdict).
+4. Tümü geçince commit; kullanıcıya rapor ver, Aşama 2'ye onay iste.
