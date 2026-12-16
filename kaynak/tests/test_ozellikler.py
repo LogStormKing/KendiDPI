@@ -68,6 +68,94 @@ def test_counter():
     assert ag.fmt_bytes(1536) == "2 KB" and ag.fmt_bytes(3 * 1024 ** 3) == "3.0 GB"
 
 
+def test_usb_tethering():
+    r = ag.hotspot_reason
+    usb = {"gw": "10.0.0.1", "ssid": None}
+    for desc in ("Remote NDIS based Internet Sharing Device",
+                 "SAMSUNG Mobile USB Remote NDIS Network Device",
+                 "UsbNcm Host Device",
+                 "Apple Mobile Device Ethernet"):
+        assert r({**usb, "desc": desc}) == "USB tethering", desc
+    # telefon olmayan USB / kablolu bağdaştırıcılar hotspot sayılmaz
+    for desc in ("Realtek USB GbE Family Controller", "Intel(R) Ethernet Connection I219-V",
+                 "ASIX AX88179 USB 3.0 to Gigabit Ethernet Adapter", None):
+        assert r({**usb, "desc": desc}) is None, desc
+    assert r({"gw": "192.168.42.129", "ssid": None}) == "Android USB tethering adresi"
+    # kullanıcı Wi-Fi'yi "hotspot değil" diye işaretlediyse açıklama da geçersiz
+    assert r({"gw": "10.0.0.1", "ssid": "Ev", "desc": "Remote NDIS"}, unmarked=["Ev"]) is None
+
+
+def test_ttl_alarm():
+    s = ag.ttl_state
+    assert s({"ipv4": 65, "ipv6": 65}, 65) is True
+    assert s({"ipv4": 128, "ipv6": 65}, 65) is False
+    assert s({"ipv4": 65, "ipv6": 128}, 65) is False
+    assert s({"ipv4": 65, "ipv6": None}, 65) is True          # IPv6 yoksa IPv4'e bakılır
+    assert s({"ipv4": None, "ipv6": None}, 65) is None
+    d = ag.ttl_drifted
+    assert d(True, False)                                       # 65 -> 128: alarm
+    assert not d(None, False)                                   # ilk okuma: alarm yok
+    assert not d(False, False) and not d(True, True) and not d(False, True)
+    assert not d(True, None)                                    # okunamadı: alarm yok
+
+
+def test_doh_failover():
+    """İlk sunucu yanıt vermezse sonrakine geçilir ve sonraki sorgular doğrudan
+    çalışan sunucuya gider."""
+    import struct
+    import dpi
+
+    query = struct.pack("!HHHHHH", 0xABCD, 0x0100, 1, 0, 0, 0) + \
+        b"\x07discord\x03com\x00" + struct.pack("!HH", 1, 1)
+    answer = struct.pack("!HHHHHH", 0, 0x8180, 1, 1, 0, 0) + query[12:] + \
+        b"\xc0\x0c" + struct.pack("!HHIH", 1, 1, 300, 4) + bytes([162, 159, 1, 1])
+    calls = []
+
+    class Resp:
+        status = 200
+
+        def read(self):
+            return answer
+
+    class Conn:
+        def __init__(self, server):
+            self.server = server
+
+        def request(self, *a, **k):
+            calls.append(self.server)
+            if self.server == "olu":
+                raise OSError("zaman aşımı")
+
+        def getresponse(self):
+            return Resp()
+
+        def close(self):
+            pass
+
+    r = dpi.DohResolver(["olu", "canli"])
+    r._conn = lambda server: (Conn(server), True)
+    resp, cached = r.resolve(query)
+    assert resp[:2] == query[:2] and not cached              # ID orijinal sorguyla aynı
+    assert calls == ["olu", "canli"], calls                   # ölü sunucu bir kez denendi
+    calls.clear()
+    r.cache.clear()
+    r.resolve(query)
+    assert calls == ["canli"], calls                          # artık doğrudan çalışan
+    assert r.resolve(query)[1] is True                        # önbellek
+
+
+def test_windows_api_readers():
+    """Gerçek sistemden okuma (sadece Windows; ağ / yönetici gerekmez)."""
+    if sys.platform != "win32":
+        return
+    info = ag.read_netinfo()
+    assert set(info) >= {"gw", "iface", "rx", "tx", "ssid"}, info
+    hops = ag.read_hop_limits()
+    assert all(isinstance(v, int) and 1 <= v <= 255 for v in hops.values()), hops
+    names = ag.process_names()
+    assert os.path.basename(sys.executable).lower() in names
+
+
 # ---------------------------------------------------------------- ayarlar
 def test_settings():
     d = _tmpdir()

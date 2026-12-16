@@ -18,7 +18,7 @@ dpi.py - Kendi DPI - DPI atlatma + TTL bekçisi aracı (Windows, WinDivert 2.x)
   3) DNS DÜZELTME  (dns)
      Türk Telekom düz DNS sorgularını (UDP 53) 1.1.1.1'e bile gitse ele
      geçirip engel sayfası IP'si döndürüyor. Bu bölüm tüm UDP 53 sorgularını
-     yakalar, şifreli DNS (DoH, Cloudflare) ile çözer ve yanıtı programa
+     yakalar, şifreli DNS (DoH: Cloudflare, olmazsa Google) ile çözer ve yanıtı programa
      geri verir. Discord uygulaması gibi Windows DNS'ini kullanmayan
      programlar için gerekli.
 
@@ -406,21 +406,30 @@ def process_hello(pkt: bytes, args, domains):
 # ==========================================================================
 
 class DohResolver:
-    """DNS mesajlarını Cloudflare DoH (RFC 8484) ile çözer. Önbellekli, iş parçacığı güvenli."""
+    """DNS mesajlarını DoH (RFC 8484) ile çözer; sunucular sırayla denenir, son başarılı
+    olandan başlanır. Önbellekli, iş parçacığı güvenli."""
 
     def __init__(self, servers):
-        self.servers = list(servers)
+        self.servers = [s.strip() for s in servers if s.strip()]
+        self.preferred = 0          # son başarılı sunucu; sorgular ondan başlar
         self.local = threading.local()
         self.cache = {}
         self.lock = threading.Lock()
         self.ctx = ssl.create_default_context()
 
     def _conn(self, server):
+        """(bağlantı, yeni_mi). İş parçacığı başına tek açık bağlantı tutulur."""
         c = getattr(self.local, "conn", None)
         if c is None or getattr(self.local, "server", None) != server:
             c = http.client.HTTPSConnection(server, 443, timeout=5, context=self.ctx)
             self.local.conn, self.local.server = c, server
-        return c
+            return c, True
+        return c, False
+
+    def _order(self):
+        """Sunucuları son başarılı olandan başlayarak sıralar."""
+        p = self.preferred % len(self.servers)
+        return self.servers[p:] + self.servers[:p]
 
     def resolve(self, query: bytes):
         """(yanıt_bytes, önbellekten_mi) döner; başarısızsa istisna fırlatır."""
@@ -431,9 +440,9 @@ class DohResolver:
             if hit and hit[0] > now:
                 return query[:2] + hit[1][2:], True
         last = None
-        for server in self.servers:
+        for server in self._order():
             for _ in range(2):
-                c = self._conn(server)
+                c, fresh = self._conn(server)
                 try:
                     c.request("POST", "/dns-query", body=query, headers={
                         "content-type": "application/dns-message",
@@ -448,6 +457,9 @@ class DohResolver:
                         if len(self.cache) > 5000:
                             self.cache.clear()
                         self.cache[key] = (now + ttl, resp)
+                    if self.servers[self.preferred % len(self.servers)] != server:
+                        log.info("DoH sunucusu değişti: %s", server)
+                        self.preferred = self.servers.index(server)
                     return resp, False
                 except Exception as e:
                     last = e
@@ -456,6 +468,9 @@ class DohResolver:
                     except Exception:
                         pass
                     self.local.conn = None
+                    if fresh:
+                        break       # yeni bağlantı da olmadı: sunucu yanıt vermiyor, sonrakine geç
+                    # eski (kapanmış olabilecek) bağlantıydı: aynı sunucuya bir kez daha dene
         raise last or OSError("DoH başarısız")
 
 
@@ -544,7 +559,15 @@ def is_admin() -> bool:
 
 
 def system_hop_limits():
-    """netsh'ten IPv4 ve IPv6 'Default Hop Limit' değerlerini okur."""
+    """IPv4 ve IPv6 varsayılan TTL / hop limit değerlerini okur. Önce Windows API
+    (süreç başlatmadan), olmazsa netsh'in 'Default Hop Limit' satırı."""
+    try:
+        import ag
+        res = ag.read_hop_limits()
+        if all(v for v in res.values()):
+            return res
+    except Exception:
+        pass
     res = {}
     for fam in ("ipv4", "ipv6"):
         try:
@@ -1315,8 +1338,9 @@ def build_parser():
     ap.add_argument("--no-dpi", action="store_true", help="DPI atlatmayı kapat")
     ap.add_argument("--no-quic-block", action="store_true", help="QUIC (UDP 443) engelini kapat")
     ap.add_argument("--no-dns", action="store_true", help="DNS düzeltmeyi (UDP 53 -> DoH) kapat")
-    ap.add_argument("--doh", default="1.1.1.1,1.0.0.1",
-                    help="DoH sunucuları (IP veya ad), virgülle. Varsayılan Cloudflare")
+    ap.add_argument("--doh", default="1.1.1.1,1.0.0.1,8.8.8.8,8.8.4.4",
+                    help="DoH sunucuları (IP veya ad), virgülle, sırayla denenir. Varsayılan "
+                         "Cloudflare, yanıt vermezse Google")
     ap.add_argument("--all-domains", action="store_true",
                     help="listedekiler yerine TÜM HTTPS sitelerine bölme uygula")
     ap.add_argument("--no-split-unknown", dest="split_unknown", action="store_false",

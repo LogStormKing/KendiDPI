@@ -3,7 +3,7 @@
 Windows için ağ trafiği işleme aracı. WinDivert ile giden paketleri çekirdek seviyesinde yakalar ve:
 
 - SNI tabanlı DPI (derin paket incelemesi) filtrelemesine karşı TLS ClientHello'yu TCP seviyesinde böler,
-- düz DNS sorgularını DNS-over-HTTPS'e (Cloudflare) yönlendirerek DNS zehirlemesini aşar,
+- düz DNS sorgularını DNS-over-HTTPS'e (Cloudflare, yanıt vermezse Google) yönlendirerek DNS zehirlemesini aşar,
 - giden paketlerin TTL değerini tek bir değere normalleştirir.
 
 Yanında bir kurulum aracı (`Ayarlayici`) ve Android için VpnService tabanlı bir
@@ -69,7 +69,7 @@ Masaüstündeki **Kendi DPI** kısayolu ya da `KendiDPI\KendiDPI.exe`. Yönetici
   - **Bağlantı:** telefon hotspot'unda mısın, hangi ağdasın.
   - **Veri:** pencere açıldığından beri inen / giden veri ve bugün hotspot'ta geçen toplam.
 
-  Hotspot'tayken koruma kapalıysa pencerenin üstünde turuncu uyarı çıkar. **Bağlantıyı test et** düğmesi kurulumu ve DNS'i kontrol eder.
+  Hotspot'tayken koruma kapalıysa pencerenin üstünde turuncu uyarı çıkar. Pencere tepsideyken de bildirim gelir: hotspot'ta koruma kapalıysa, sistem TTL'i 65'ten başka bir değere dönerse (KendiDPI çalışıyorsa yeniden 65 yapar) ve GoodbyeDPI / zapret açılırsa. Çakışma uyarısına tıklayınca, onay verirsen o program kapatılır ve WinDivert sürücüsü boşaltılır. **Bağlantıyı test et** düğmesi kurulumu ve DNS'i kontrol eder.
 - **Uygulamalar:**
   - **Hazır uygulamalar:** Discord, Roblox, Instagram, X (Twitter), Wattpad, Imgur. Tıkla, eklensin; tekrar tıkla, çıkarılsın.
   - **Listedeki siteler:** Hangi uygulamanın hangi alan adlarıyla dahil olduğunu gösterir. Seçip **Seçileni çıkar** ya da Delete tuşu ile silinir.
@@ -90,7 +90,7 @@ Masaüstündeki **Kendi DPI** kısayolu ya da `KendiDPI\KendiDPI.exe`. Yönetici
   - Telefon hotspot'una bağlanınca, kapalıysa kendiliğinden başlat. Elle durdurduysan aynı ağda tekrar başlatmaz.
   - Pencereyi kapatınca tepsiye küçült.
   - **Windows açılınca tepside başlat:** Görev Zamanlayıcı'ya `KendiDPI_Oturum` görevi ekler. En yüksek yetkiyle çalıştığı için her açılışta yönetici izni **sormaz**. Pilde de çalışır.
-  - **Hotspot ağları:** iPhone (ağ geçidi `172.20.10.x`), eski Android (`192.168.43.x`) ve adında telefon markası geçen Wi-Fi'lar kendiliğinden hotspot sayılır. Yeni Android'ler rastgele adres kullanır. Senin hotspot'un tanınmıyorsa ona bağlıyken **Bu ağ hotspot**'a bas. Yanlış tanınıyorsa **Bu ağ hotspot değil**'e bas.
+  - **Hotspot ağları:** telefonun USB ile paylaşımı (USB tethering: Android RNDIS / NCM, iPhone), iPhone (ağ geçidi `172.20.10.x`), eski Android (`192.168.43.x`, USB'de `192.168.42.x`) ve adında telefon markası geçen Wi-Fi'lar kendiliğinden hotspot sayılır. Yeni Android'ler rastgele adres kullanır. Senin hotspot'un tanınmıyorsa ona bağlıyken **Bu ağ hotspot**'a bas. Yanlış tanınıyorsa **Bu ağ hotspot değil**'e bas.
   - Son günlerde hotspot'ta geçen veri (31 gün saklanır). Sayaç Wi-Fi kartının sayacını okur: koruma durdurulmuş olsa da geçen veriyi sayar, ama KendiDPI açıkken (tepside olması yeter).
 
 > Araç sadece HTTPS (TCP) bağlantılarını açar. Bir oyun UDP ile ya da IP adresinden engelleniyorsa site eklemek yetmez, VPN gerekir.

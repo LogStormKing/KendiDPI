@@ -35,6 +35,10 @@ SHOW_EVENT = "Local\\KendiDPI_Goster"     # ikinci kopya ilkinin penceresini aç
 
 WINDOW_TITLE = "Kendi DPI"
 
+# Kendi DPI ile çakışan programlar: (görünen ad, exe). İkisi de düşük TTL'li sahte paket
+# yollar ve kendi WinDivert sürücüsünü yükler.
+CONFLICTS = (("GoodbyeDPI", "goodbyedpi.exe"), ("zapret", "winws.exe"))
+
 
 class QueueLogHandler(logging.Handler):
     def __init__(self, q):
@@ -63,6 +67,8 @@ class App:
         self.logq = queue.Queue()
         self.hops = {}
         self.conflicts = []
+        self._ttl_ok = None                    # son okunan sistem TTL'i hedefte miydi
+        self._warned_off_key = None            # "hotspot'ta koruma kapalı" bildirilen ağ
         self._domains_mtime = None
         self.uiq = queue.Queue()               # başka thread'lerden arayüze iş
         self.settings = ayarlar.Settings(os.path.join(dpi.HERE, "ayarlar.json"))
@@ -109,6 +115,7 @@ class App:
 
         self.banner = tk.Label(self.root, text="", bg="#FFF4E6", fg=g.ORANGE, anchor="w",
                                font=(g.FONT, 10, "bold"), padx=20, pady=8)
+        self.banner.bind("<Button-1>", self._stop_conflicts)
 
         self.nb = ttk.Notebook(self.root)
         self.nb.pack(fill="both", expand=True)
@@ -488,6 +495,13 @@ class App:
             self.start()
             if self.root.state() == "withdrawn":
                 self._notify("Hotspot'a bağlandın, Kendi DPI başlatıldı.")
+        elif (self.hotspot and not s["auto_start_hotspot"] and not self.engine.running
+              and not self.busy and self.manual_stop_key != key
+              and self._warned_off_key != key):
+            # Kendiliğinden başlatma kapalı: koruma olmadan hotspot'tayız, bir kez uyar.
+            self._warned_off_key = key
+            self._notify(f"Telefon hotspot'una bağlandın ({self.hotspot}) ama Kendi DPI "
+                         "kapalı: TTL normalleştirme çalışmıyor.")
         if self.hotspot != was:
             self._update_tray()
         self._update_cards()
@@ -724,15 +738,84 @@ class App:
 
     # ------------------------------------------------------------ durum
     def _refresh_system(self):
-        self.hops = dpi.system_hop_limits()
+        """Arka planda: sistem TTL'i ve çakışan programlar."""
+        hops = dpi.system_hop_limits()
         try:
-            tasks = subprocess.run(["tasklist", "/fo", "csv", "/nh"], capture_output=True,
-                                   timeout=10).stdout.decode("latin-1").lower()
+            procs = set(ag.process_names())
         except Exception:
-            tasks = ""
-        self.conflicts = [n for n, exe in (("GoodbyeDPI", "goodbyedpi.exe"),
-                                           ("zapret", "winws.exe")) if exe in tasks]
-        self.root.after(0, self._update_cards)
+            try:
+                procs = subprocess.run(["tasklist", "/fo", "csv", "/nh"], capture_output=True,
+                                       timeout=10).stdout.decode("latin-1").lower()
+            except Exception:
+                procs = ""
+        conflicts = [n for n, exe in CONFLICTS if exe in procs]
+        self.uiq.put(lambda: self._on_system(hops, conflicts))
+
+    def _on_system(self, hops, conflicts):
+        ttl = self.args.ttl
+        now = ag.ttl_state(hops, ttl)
+        if ag.ttl_drifted(self._ttl_ok, now):
+            v4, v6 = hops.get("ipv4"), hops.get("ipv6")
+            dpi.log.warning("Sistem TTL'i %s/%s oldu (%d olmalı): Windows ya da başka bir "
+                            "program değiştirdi.", v4, v6, ttl)
+            if self.engine.running and not self.args.watch:
+                # Motor açılışta da aynısını yapar; açıkken bozulursa yeniden uygula.
+                self._notify(f"Sistem TTL'i {v4}'e döndü. Bekçi paketleri düzeltiyor, "
+                             f"ayar yeniden {ttl} yapılıyor.")
+                self._bg(lambda: (dpi.set_system_hop_limits(ttl), self._refresh_system()))
+            else:
+                self._notify(f"Dikkat: sistem TTL'i {v4}/{v6} oldu ({ttl} olmalı). "
+                             "Hotspot'ta paylaşım olarak sayılabilir. Kendi DPI'yi başlat "
+                             "ya da Ayarlayıcı'yı çalıştır.")
+        if now is not None:
+            self._ttl_ok = now
+        new = [c for c in conflicts if c not in self.conflicts]
+        if new:
+            self._notify(f"{', '.join(new)} çalışıyor ve Kendi DPI ile çakışıyor. Kapatmak "
+                         "için pencerenin üstündeki turuncu uyarıya tıkla.")
+        self.hops, self.conflicts = hops, conflicts
+        self._update_cards()
+
+    def _stop_conflicts(self, _event=None):
+        """Uyarı şeridine tıklanınca: onay alıp çakışan programları kapatır ve onların
+        bıraktığı (sürümü farklı olabilecek) WinDivert sürücüsünü boşaltır."""
+        if not self.conflicts:
+            return
+        names = ", ".join(self.conflicts)
+        if not messagebox.askyesno(
+                WINDOW_TITLE,
+                f"{names} kapatılsın mı?\n\nProgram sonlandırılır ve yüklediği WinDivert "
+                "sürücüsü durdurulur. Kendi DPI çalışıyorsa yeniden başlatılır. Bu program "
+                "bir Windows hizmeti olarak kuruluysa bilgisayar açılışında yine başlar; "
+                "kalıcı kaldırmak için kendi kaldırma betiğini kullan.",
+                parent=self.root):
+            return
+        if self.busy:
+            return
+        exes = [exe for n, exe in CONFLICTS if n in self.conflicts]
+        was_running = self.engine.running
+        self.busy = True
+        if was_running:
+            self._set_state("stopping")
+
+        def work():
+            for exe in exes:
+                subprocess.run(["taskkill", "/F", "/IM", exe], capture_output=True, timeout=15)
+            if was_running:
+                self.engine.stop()
+            # Sürücü, açık tutamak kalmayınca durdurulabilir; bir sonraki açılışta
+            # Kendi DPI kendi sürümünü yükler.
+            subprocess.run(["sc", "stop", "WinDivert"], capture_output=True, timeout=15)
+            dpi.log.info("Çakışan programlar kapatıldı: %s", names)
+            self.uiq.put(lambda: self._after_conflicts(was_running))
+        threading.Thread(target=work, daemon=True).start()
+
+    def _after_conflicts(self, was_running):
+        self.busy = False
+        self._set_state("off")
+        self._bg(self._refresh_system)
+        if was_running:
+            self.root.after(1500, self.start)
 
     def _poll_stats(self):
         self._update_cards()
@@ -746,12 +829,12 @@ class App:
         msg = None
         if self.conflicts:
             msg = (f"⚠  {', '.join(self.conflicts)} çalışıyor! Düşük TTL'li paket yolladığı için "
-                   "TTL ayarıyla çakışır. Kapat.")
+                   "TTL ayarıyla çakışır. Kapatmak için buraya tıkla.")
         elif self.hotspot and not running and not self.busy:
             msg = ("⚠  Telefon hotspot'una bağlısın ama Kendi DPI kapalı: TTL "
                    "normalleştirme çalışmıyor. Başlat'a bas.")
         if msg:
-            self.banner.configure(text=msg)
+            self.banner.configure(text=msg, cursor="hand2" if self.conflicts else "")
             if not self.banner.winfo_ismapped():
                 self.banner.pack(fill="x", before=self.nb)
         elif self.banner.winfo_ismapped():
