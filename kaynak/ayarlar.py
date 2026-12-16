@@ -22,6 +22,9 @@ DEFAULTS = {
     "not_hotspot_ssids": [],        # "hotspot değil" dediği ağlar
     "usage": {},                    # {"2026-12-04": bayt} hotspot'ta geçen veri
     "tray_hint_shown": False,
+    "update_check": True,           # yeni sürümü kendiliğinden denetle
+    "update_skip": "",              # "bu sürümü atla" denen sürüm
+    "update_snooze": 0.0,           # "sonra" denince bu zamana kadar sorma (unix sn)
 }
 KEEP_DAYS = 31
 

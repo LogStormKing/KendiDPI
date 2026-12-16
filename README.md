@@ -97,6 +97,16 @@ Masaüstündeki **Kendi DPI** kısayolu ya da `KendiDPI\KendiDPI.exe`. Yönetici
 
 Komut satırı da çalışır (konsol penceresi açar): `KendiDPI.exe selftest`, `KendiDPI.exe ekle roblox site.com`, `KendiDPI.exe ekle ogren`, `KendiDPI.exe sil site.com`, `KendiDPI.exe liste`, `KendiDPI.exe --konsol` (eski konsol modu), `--watch` (izleme). Diğer seçenekler (`--disorder`, `--split 2,sni`, `--all-domains`, `--no-dns`, `-v` …) pencereyle birlikte de kullanılabilir. Hepsi için: `KendiDPI.exe --help`.
 
+## Güncelleme
+
+KendiDPI açılıştan ~20 sn sonra ve sonra 12 saatte bir GitHub'daki son sürüme bakar (Ayarlar'dan kapatılabilir; **Güncellemeleri şimdi denetle** ile elle de bakılır). Yeni sürüm varsa pencerenin üstünde mavi bir şerit çıkar, pencere tepsideyse bildirim gelir:
+
+- **Şimdi güncelle:** yeni `KendiDPI.exe` indirilir. SHA-256 özeti GitHub'ın o dosya için verdiği özetle karşılaştırılır, eşleşmezse kurulmaz. Program birkaç saniye kapanır, exe değiştirilir ve yeni sürüm kendiliğinden açılır. Eski exe bir sonraki açılışa kadar `KendiDPI.exe.old` olarak durur.
+- **Sonra:** 24 saat sormaz. **Bu sürümü atla:** bu sürüm için bir daha sormaz.
+- **Neler yeni?:** sürüm notlarını gösterir.
+
+Sadece `KendiDPI.exe` değişir: `domains.txt`, ayarlar, öğrenilen stratejiler ve WinDivert dosyalarına dokunulmaz. Onay vermeden hiçbir şey indirilmez. Güncelleme kaydı `%TEMP%\kendidpi_guncelleme\guncelleme.log` dosyasındadır.
+
 ## TTL ayarını doğrulama
 
 `KendiDPI\Izle.bat` ile giden paketlerin TTL değerlerini canlı izleyebilirsin. Hepsi ayarlanan değerdeyse normalleştirme çalışıyor demektir.
@@ -148,7 +158,9 @@ Konsol menüsü için: `Ayarlayici.exe --konsol`. Otomasyon için: `Ayarlayici.e
 
 `kaynak\` içindeki kodu değiştirdikten sonra `kaynak\exe_yap.bat`'ı çalıştır. Derleme öncesinde KendiDPI'yi kapat. Derleme `KendiDPI\KendiDPI.exe` ve `Ayarlayici.exe` dosyalarını günceller. Geçici dosyalar `%TEMP%`'te oluşur ve otomatik silinir. Logoyu değiştirmek için `kaynak\logo\logo_yap.py`'yi düzenleyip çalıştır (Pillow gerekir).
 
-Testler (yönetici gerekmez): `kaynak` klasöründe `python -m tests.test_packetlib`, `python -m tests.test_siteler` ve `python -m tests.test_ozellikler`. Kaynaktan çalıştırmak için `pip install pystray pillow` gerekir (tepsi ikonu için; yoksa tepsisiz çalışır).
+Testler (yönetici gerekmez): `kaynak` klasöründe `python -m tests.test_packetlib`, `python -m tests.test_siteler`, `python -m tests.test_ozellikler` ve `python -m tests.test_guncelleme`.
+
+**Yeni sürüm yayınlama** (uygulamadaki güncelleyici bunu görür): `dpi.py` içindeki `VERSION` ile `surum_kendidpi.txt`'deki sürümü artır, `exe_yap.bat` ile derle, commit'le ve gönder (push). Sonra `kaynak` klasöründe `python yayinla.py --notlar "Neler değişti"` kontrolleri çalıştırır; sorun yoksa aynı komutu `--yayinla` ile çalıştır. Betik, exe'nin içindeki sürüm kaynakla aynı değilse (kullanıcılar sonsuz güncelleme döngüsüne girmesin diye), sürüm GitHub'dakinden yeni değilse ya da commit gönderilmemişse yayınlamaz. Gereken: oturumu açık `gh` (GitHub CLI). Kaynaktan çalıştırmak için `pip install pystray pillow` gerekir (tepsi ikonu için; yoksa tepsisiz çalışır).
 
 ## İmzalama, SmartScreen ve antivirüs
 

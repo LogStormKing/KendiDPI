@@ -1360,9 +1360,15 @@ def build_parser():
 
 
 def main(argv=None):
+    global _NO_EXIT_PAUSE
     import contextlib
     import io
     argv = sys.argv[1:] if argv is None else argv
+    if argv and argv[0] == "--guncelle-uygula":
+        # Güncellemede exe'nin geçici kopyası olarak çalışır: pencere / konsol açmaz.
+        _NO_EXIT_PAUSE = True
+        import guncelleme
+        return guncelleme.apply_main(argv[1:])
     ap = build_parser()
     try:                                   # önce sessizce çözümle: pencere mi konsol mu?
         with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
@@ -1395,7 +1401,6 @@ def main(argv=None):
     if args.command in ("ekle", "sil", "liste"):
         return manage(args)
     if gui:
-        global _NO_EXIT_PAUSE
         _NO_EXIT_PAUSE = True
         import arayuz
         return arayuz.main(args)

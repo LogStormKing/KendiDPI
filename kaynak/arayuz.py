@@ -15,13 +15,16 @@ import queue
 import subprocess
 import sys
 import threading
+import time
 import tkinter as tk
+import webbrowser
 from tkinter import messagebox, ttk
 
 import ag
 import ayarlar
 import dpi
 import gui_ortak as g
+import guncelleme
 import site_testi
 import siteler
 
@@ -69,6 +72,8 @@ class App:
         self.conflicts = []
         self._ttl_ok = None                    # son okunan sistem TTL'i hedefte miydi
         self._warned_off_key = None            # "hotspot'ta koruma kapalı" bildirilen ağ
+        self.upd = None                        # gösterilen yeni sürüm (guncelleme.Surum)
+        self._update_busy = False
         self._domains_mtime = None
         self.uiq = queue.Queue()               # başka thread'lerden arayüze iş
         self.settings = ayarlar.Settings(os.path.join(dpi.HERE, "ayarlar.json"))
@@ -98,6 +103,8 @@ class App:
         self.root.after(100, self._watch_domains)
         self._bg(self._refresh_system, every=15000)
         self._bg(self._poll_net, every=10000)
+        self._bg(guncelleme.temizle)               # önceki güncellemeden kalanlar
+        self.root.after(20000, self._update_auto)
         self._start_tray()
         if self.settings["start_on_open"]:
             self.root.after(300, self.start)
@@ -116,6 +123,22 @@ class App:
         self.banner = tk.Label(self.root, text="", bg="#FFF4E6", fg=g.ORANGE, anchor="w",
                                font=(g.FONT, 10, "bold"), padx=20, pady=8)
         self.banner.bind("<Button-1>", self._stop_conflicts)
+
+        # Yeni sürüm şeridi (yalnızca güncelleme varsa görünür)
+        ubg = "#E7F5FF"
+        self.upd_bar = tk.Frame(self.root, bg=ubg, padx=20, pady=6)
+        self.upd_lbl = tk.Label(self.upd_bar, text="", bg=ubg, fg=g.TEXT, anchor="w",
+                                font=(g.FONT, 10, "bold"))
+        self.upd_lbl.pack(side="left", fill="x", expand=True)
+        self.upd_btns = []
+        for text, cmd, style in reversed((
+                ("Şimdi güncelle", self._update_now, "Accent.TButton"),
+                ("Neler yeni?", self._update_notes, "TButton"),
+                ("Sonra", self._update_later, "TButton"),
+                ("Bu sürümü atla", self._update_skip, "TButton"))):
+            b = ttk.Button(self.upd_bar, text=text, command=cmd, style=style)
+            b.pack(side="right", padx=(6, 0))
+            self.upd_btns.append(b)
 
         self.nb = ttk.Notebook(self.root)
         self.nb.pack(fill="both", expand=True)
@@ -507,6 +530,122 @@ class App:
         self._update_cards()
         self._update_settings_net()
 
+    # ------------------------------------------------------------ güncelleme
+    UPDATE_EVERY_MS = 12 * 3600 * 1000
+
+    def _update_auto(self):
+        if self.settings["update_check"]:
+            self._update_check(manual=False)
+        self.root.after(self.UPDATE_EVERY_MS, self._update_auto)
+
+    def _update_check(self, manual=False):
+        if self._update_busy:
+            return
+        self._update_busy = True
+        if manual:
+            self.upd_status.configure(text="Denetleniyor…")
+
+        def work():
+            try:
+                s, err = guncelleme.denetle(), None
+            except Exception as e:
+                s, err = None, e
+            self.uiq.put(lambda: self._on_update_checked(s, err, manual))
+        threading.Thread(target=work, daemon=True, name="guncelleme").start()
+
+    def _on_update_checked(self, s, err, manual):
+        self._update_busy = False
+        if err is not None:
+            dpi.log.debug("güncelleme denetimi başarısız: %r", err)
+            if manual:
+                self.upd_status.configure(text=f"Denetlenemedi (internet / GitHub): {err}")
+            return
+        if s is None or not guncelleme.is_newer(s.version, dpi.VERSION):
+            if manual:
+                self.upd_status.configure(text=f"Güncel: v{dpi.VERSION} son sürüm.")
+            return
+        if manual:
+            self.upd_status.configure(text=f"Yeni sürüm var: v{s.version}")
+        if not guncelleme.should_offer(s, dpi.VERSION, self.settings["update_skip"],
+                                       self.settings["update_snooze"], time.time(), manual):
+            return
+        first = self.upd is None or self.upd.version != s.version
+        self.upd = s
+        dpi.log.info("Yeni sürüm var: v%s (bu sürüm v%s).", s.version, dpi.VERSION)
+        self.upd_lbl.configure(text=f"Yeni sürüm hazır: Kendi DPI v{s.version}  (şu an "
+                                    f"v{dpi.VERSION}). Güncellerken program birkaç saniye "
+                                    "kapanıp yeniden açılır.")
+        if not self.upd_bar.winfo_ismapped():
+            self.upd_bar.pack(fill="x", before=self.nb)
+        if first and self.root.state() == "withdrawn":
+            self._notify(f"Kendi DPI v{s.version} hazır. Güncellemek için pencereyi aç.")
+
+    def _hide_update_bar(self):
+        if self.upd_bar.winfo_ismapped():
+            self.upd_bar.pack_forget()
+
+    def _update_later(self):
+        self.settings.set("update_snooze", time.time() + 24 * 3600)
+        self._hide_update_bar()
+
+    def _update_skip(self):
+        if self.upd:
+            self.settings.set("update_skip", self.upd.version)
+        self._hide_update_bar()
+
+    def _update_notes(self):
+        s = self.upd
+        if s is None:
+            return
+        notes = s.notes or "Sürüm notu yazılmamış."
+        if messagebox.askyesno(WINDOW_TITLE, f"Kendi DPI v{s.version}\n\n{notes[:1200]}\n\n"
+                               "Sürüm sayfası tarayıcıda açılsın mı?", parent=self.root):
+            webbrowser.open(s.page)
+
+    def _update_now(self):
+        s = self.upd
+        if s is None or self._update_busy:
+            return
+        if not dpi.FROZEN:
+            messagebox.showinfo(WINDOW_TITLE, "Program kaynak koddan çalışıyor. Güncellemek "
+                                "için depoda 'git pull' yap. Sürüm sayfası açılıyor.",
+                                parent=self.root)
+            webbrowser.open(s.page)
+            return
+        self._update_busy = True
+        for b in self.upd_btns:
+            b.state(["disabled"])
+
+        def progress(done, total):
+            pct = f"%{done * 100 // total}" if total else ag.fmt_bytes(done)
+            self.uiq.put(lambda: self.upd_lbl.configure(
+                text=f"Kendi DPI v{s.version} indiriliyor… {pct}"))
+
+        def work():
+            try:
+                path = guncelleme.indir(s, progress, lambda: self._quitting)
+                guncelleme.baslat_uygulama(path)
+                err = None
+            except Exception as e:
+                err = e
+            self.uiq.put(lambda: self._on_update_ready(s, err))
+        threading.Thread(target=work, daemon=True, name="guncelleme").start()
+
+    def _on_update_ready(self, s, err):
+        if err is None:
+            dpi.log.info("v%s indirildi, SHA-256 doğrulandı. Program yeniden başlatılıyor.",
+                         s.version)
+            self.upd_lbl.configure(text=f"v{s.version} kuruluyor, program yeniden açılacak…")
+            self.root.after(300, self.quit)
+            return
+        self._update_busy = False
+        for b in self.upd_btns:
+            b.state(["!disabled"])
+        dpi.log.warning("Güncelleme yapılamadı: %s", err)
+        self.upd_lbl.configure(text=f"Güncelleme yapılamadı: {err}")
+        if self.root.state() == "withdrawn":
+            self._notify(f"Güncelleme yapılamadı: {err}")
+
     # ------------------------------------------------------------ ayarlar sekmesi
     def _build_settings(self):
         f = self._tab("Ayarlar")
@@ -521,6 +660,8 @@ class App:
             ("auto_start_hotspot", "Telefon hotspot'una bağlanınca, kapalıysa kendiliğinden başlat"),
             ("tray_on_close", "Pencereyi kapatınca tepsiye küçült (arka planda çalışmaya devam "
                               "etsin)"),
+            ("update_check", "Yeni sürümleri kendiliğinden denetle (günde iki kez, GitHub'dan; "
+                             "kurmadan önce sorar)"),
         ):
             v = tk.BooleanVar(value=self.settings[key])
             ttk.Checkbutton(box, text=text, variable=v,
@@ -536,6 +677,12 @@ class App:
         self.auto_cb.pack(anchor="w", pady=2)
         self._bg(lambda: (lambda on: self.uiq.put(lambda: self.auto_var.set(on)))(
             ayarlar.autostart_enabled()))
+        urow = ttk.Frame(box, style="Card.TFrame")
+        urow.pack(anchor="w", pady=(8, 0))
+        ttk.Button(urow, text="Güncellemeleri şimdi denetle",
+                   command=lambda: self._update_check(manual=True)).pack(side="left")
+        self.upd_status = ttk.Label(urow, text=f"Bu sürüm: v{dpi.VERSION}", style="Card.TLabel")
+        self.upd_status.pack(side="left", padx=10)
 
         top2 = tk.Frame(f, bg=g.BORDER)
         top2.pack(fill="x", pady=(14, 0))
@@ -556,9 +703,9 @@ class App:
                                 font=(g.FONT, 10), highlightthickness=0, activestyle="none",
                                 selectbackground="#DBE4FF", selectforeground=g.TEXT)
         self.marks.pack(fill="x", pady=(8, 0))
-        ttk.Label(box2, text="iPhone (172.20.10.x), eski Android (192.168.43.x) ve adı telefon "
-                             "markası geçen Wi-Fi'lar kendiliğinden hotspot sayılır. Yanlışsa "
-                             "buradan düzelt.", style="CardMuted.TLabel",
+        ttk.Label(box2, text="Telefonun USB paylaşımı (USB tethering), iPhone (172.20.10.x), eski "
+                             "Android (192.168.43.x) ve adı telefon markası geçen Wi-Fi'lar "
+                             "kendiliğinden hotspot sayılır. Yanlışsa buradan düzelt.", style="CardMuted.TLabel",
                   wraplength=g.px(860)).pack(anchor="w", pady=(6, 0))
 
         self.usage_lbl = ttk.Label(f, text="", style="Muted.TLabel", justify="left")
