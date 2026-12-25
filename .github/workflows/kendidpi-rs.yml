@@ -2,9 +2,9 @@ name: KendiDPI testleri
 
 on:
   push:
-    paths: ["kendidpi-rs/**", "KendiDPI/**", ".github/workflows/kendidpi-rs.yml"]
+    paths: ["kendidpi-rs/**", "mobil/**", "KendiDPI/**", ".github/workflows/kendidpi-rs.yml"]
   pull_request:
-    paths: ["kendidpi-rs/**", "KendiDPI/**", ".github/workflows/kendidpi-rs.yml"]
+    paths: ["kendidpi-rs/**", "mobil/**", "KendiDPI/**", ".github/workflows/kendidpi-rs.yml"]
 
 permissions:
   contents: read
@@ -28,3 +28,6 @@ jobs:
           key: rust-${{ hashFiles('kendidpi-rs/Cargo.lock') }}
       - run: cargo test --workspace --locked
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      # Telefon motoru kendidpi-core'u kullanır: sürüm değişince mobil/Cargo.lock da güncellenmeli
+      - run: cargo test --workspace --locked
+        working-directory: mobil
