@@ -12,7 +12,7 @@ fn v6(s: &str) -> Ipv6Addr {
     s.parse().unwrap()
 }
 
-/// Gerçek (Python ssl'in ürettiği) ClientHello'lar altın veriden alınır.
+/// Gerçek ClientHello'lar altın veriden alınır.
 fn real_client_hello(host: &str) -> Vec<u8> {
     let f = fixture("packet.json");
     let hello = f["hellos"].as_array().unwrap().iter().find(|x| x["host"] == host).unwrap();
@@ -152,7 +152,7 @@ fn split_large_hello() {
     let mut big = real_client_hello("discord.com");
     let rec = (big.len() - 5 + 2500) as u16;
     big[3..5].copy_from_slice(&rec.to_be_bytes());
-    big.extend(std::iter::repeat(0).take(2500));
+    big.extend(std::iter::repeat_n(0, 2500));
     check_split(&ipv4_tcp(&big, 65, 1000, CF), &["1", "midsni"], 3);
 }
 

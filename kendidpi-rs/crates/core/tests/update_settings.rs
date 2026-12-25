@@ -66,7 +66,9 @@ fn islemler(s: &mut Settings) {
 fn altin_ayarlar() {
     let f = fixture("ayarlar.json");
     let defaults: Vec<Value> = settings::defaults().into_iter().map(|(k, v)| json!([k, v])).collect();
-    assert_eq!(Value::Array(defaults), f["defaults"]);
+    // Python 1.3'ün bildiği ayarlar aynı ad, sıra ve varsayılanla başta durur; 2.0'ınkiler sonra
+    let eski = f["defaults"].as_array().unwrap();
+    assert_eq!(&defaults[..eski.len()], &eski[..]);
     assert_eq!(settings::KEEP_DAYS as u64, f["keep_days"].as_u64().unwrap());
     for c in f["cases"].as_array().unwrap() {
         let d = tempfile::tempdir().unwrap();
@@ -213,4 +215,21 @@ fn verdict_testi() {
                ("fixed", "DPI engeli, aşıldı (2,sni ters).".to_string()));
     assert_eq!(verdict(true, false, Some(true), Some(false), false, None).0, "dpi_off");
     assert_eq!(verdict(true, false, Some(true), Some(false), true, None).0, "vpn");
+}
+
+#[test]
+fn yeni_ayarlar_yalniz_degisince_yazilir() {
+    let d = tempfile::tempdir().unwrap();
+    let p = d.path().join("ayarlar.json");
+    let mut s = Settings::load(&p);
+    s.save().unwrap();
+    assert!(!std::fs::read_to_string(&p).unwrap().contains("quic"));
+    s.set("quic", json!("hepsi"));
+    s.set("dns_istisna", json!(["banka.com"]));
+    s.save().unwrap();
+    let mut s = Settings::load(&p);
+    assert_eq!((s.str("quic"), s.strings("dns_istisna")), ("hepsi", vec!["banka.com".to_string()]));
+    s.set("quic", json!("liste"));
+    s.save().unwrap();
+    assert!(!std::fs::read_to_string(&p).unwrap().contains("quic"));
 }

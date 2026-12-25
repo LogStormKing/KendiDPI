@@ -1,4 +1,4 @@
-//! TLS ClientHello / SNI ve bölme noktaları (Python: `packetlib.py`).
+//! TLS ClientHello / SNI ve bölme noktaları.
 
 /// `parse_client_hello` sonucu.
 #[derive(Debug, Clone, PartialEq, Eq)]

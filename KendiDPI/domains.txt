@@ -1,7 +1,7 @@
 # DPI atlatmanın uygulanacağı alan adları.
 # Her satıra bir alan adı. Alt alan adları otomatik dahildir
 # (discord.com yazınca cdn.discord.com da kapsanır).
-# '#' ile başlayan satırlar yorumdur. Değişiklikten sonra dpi.py'yi yeniden başlat.
+# '#' ile başlayan satırlar yorumdur. Değişiklikler hemen uygulanır.
 
 # --- Discord ---
 discord.com

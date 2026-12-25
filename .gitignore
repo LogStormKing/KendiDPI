@@ -7,22 +7,18 @@ KendiDPI/stratejiler.json
 KendiDPI/logs/
 loglar/
 KendiDPI/loglar/
+KendiDPI/guncelleme/
+*.gizli
 *.log
 .env
 
 # --- Derlenmiş dosyalar: GitHub Releases'a yüklenir ---
 *.exe
+*.exe.imza
 *.apk
 *.apk.eski
 android/kaynak/build/
 android/kaynak/sdk/
-
-# --- Python ---
-__pycache__/
-*.py[cod]
-build/
-dist/
-*.spec
 
 # --- Editör / sistem ---
 .vscode/

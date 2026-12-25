@@ -1,4 +1,4 @@
-//! Bağlantı izleyici (Python: `izleyici.py`), işletim sisteminden bağımsız kısım: kesinti
+//! Bağlantı izleyici, işletim sisteminden bağımsız kısım: kesinti
 //! tespit kuralı, tur işleme, CSV kayıtları, eski kayıt temizliği ve metin rapor.
 //!
 //! Ping thread'i (`_dongu`) ve gerçek ping (IcmpSendEcho / GetBestRoute) burada YOK; onlar
@@ -54,7 +54,7 @@ pub const KESINTI_BASLIK: [&str; 6] = ["baslangic", "bitis", "sure_sn", "sure", 
 
 /// Yazılamayan dosya için bellekte bekletilen en fazla satır (~1 gün).
 pub const BEKLEYEN_UST_SINIR: usize = 200_000;
-/// İzleyici durdurulurken açık dönemin kapanış notu (Python `_dongu`'nun `finally`'si).
+/// İzleyici durdurulurken açık dönemin kapanış notu.
 pub const KAPANIS_NOTU: &str = "program kapandı / izleyici durdu; dönem burada kesildi";
 pub const BOSLUK_NOTU: &str = "ölçüm kesildi (bilgisayar uykuda / program donmuş olabilir)";
 
@@ -124,13 +124,13 @@ impl Olcum {
     }
 }
 
-/// Kesinti tespit kuralı (Python: `durum_degerlendir`).
+/// Kesinti tespit kuralı.
 ///
 /// `son`: eskiden yeniye ölçümler (en fazla [`PENCERE_UST_SINIR`]). Seri uykudan dönünce /
 /// donma sonrası sıfırlanır; son eleman az önce biten turdur. Dönüş `(durum, başlangıç)`;
 /// başlangıç `None` ise bu turun zamanı kullanılır. `Err` dönerse ping kaydı sürer, yalnızca
 /// kesinti tespiti durur (durum korunur, bir kez log'a yazılır).
-pub trait Kural {
+pub trait Kural: Send {
     fn degerlendir(&mut self, son: &[Olcum]) -> Result<(Durum, Option<DateTime<FixedOffset>>), String>;
 }
 
@@ -188,7 +188,7 @@ fn gecikme(son: &[Olcum], onceki: Durum) -> (Durum, Option<DateTime<FixedOffset>
                 j += 1;
             }
             if j - i < ARDISIK_TIMEOUT {
-                ornek.extend(std::iter::repeat(f64::INFINITY).take(j - i));
+                ornek.extend(std::iter::repeat_n(f64::INFINITY, j - i));
             }
             i = j;
         } else {
@@ -196,7 +196,7 @@ fn gecikme(son: &[Olcum], onceki: Durum) -> (Durum, Option<DateTime<FixedOffset>
             i += 1;
         }
     }
-    if ornek.len() < (PENCERE + 1) / 2 {
+    if ornek.len() < PENCERE.div_ceil(2) {
         let d = if onceki == Durum::Gecikme { Durum::Gecikme } else { Durum::Normal };
         return (d, None);
     }
@@ -207,7 +207,7 @@ fn gecikme(son: &[Olcum], onceki: Durum) -> (Durum, Option<DateTime<FixedOffset>
     if medyan > f64::from(esik) {
         let ilk_kotu = pencere
             .iter()
-            .find(|o| o.en_iyi_rtt().map_or(true, |r| r > GECIKME_ESIK_MS))
+            .find(|o| o.en_iyi_rtt().is_none_or(|r| r > GECIKME_ESIK_MS))
             .map(|o| o.zaman);
         return (Durum::Gecikme, ilk_kotu);
     }
@@ -265,7 +265,7 @@ fn min_ilk(a: DateTime<FixedOffset>, b: DateTime<FixedOffset>) -> DateTime<Fixed
     }
 }
 
-/// `ping_YYYY-MM-DD.csv` adındaki tarih (Python: `re.fullmatch` + `date.fromisoformat`).
+/// `ping_YYYY-MM-DD.csv` adındaki tarih.
 /// Python'un `\d`'si Unicode rakamları da eşler; burada yalnız ASCII rakamlar (bilinçli).
 fn ping_tarihi(ad: &str) -> Option<NaiveDate> {
     let t = ad.strip_prefix("ping_")?.strip_suffix(".csv")?.as_bytes();
@@ -298,6 +298,29 @@ pub fn eski_pingleri_sil(klasor: impl AsRef<Path>, bugun: NaiveDate, gun: u32) -
             continue;
         };
         if tarih < sinir && fs::remove_file(giris.path()).is_ok() {
+            silinen += 1;
+        }
+    }
+    silinen
+}
+
+/// Ping kayıtlarının toplamı `ust_sinir` baytı aşıyorsa en eski günlerden başlayarak siler.
+/// Bugünün dosyasına ve kesinti kayıtlarına dokunmaz. Silinen dosya sayısını döner.
+pub fn ping_boyut_siniri(klasor: impl AsRef<Path>, bugun: NaiveDate, ust_sinir: u64) -> usize {
+    let Ok(liste) = fs::read_dir(klasor.as_ref()) else { return 0 };
+    let mut dosyalar: Vec<(NaiveDate, u64, PathBuf)> = liste
+        .flatten()
+        .filter_map(|g| Some((g.file_name().to_str().and_then(ping_tarihi)?, g.metadata().ok()?.len(), g.path())))
+        .collect();
+    dosyalar.sort();
+    let mut toplam: u64 = dosyalar.iter().map(|d| d.1).sum();
+    let mut silinen = 0;
+    for (gun, boy, yol) in dosyalar {
+        if toplam <= ust_sinir || gun >= bugun {
+            break;
+        }
+        if fs::remove_file(&yol).is_ok() {
+            toplam -= boy;
             silinen += 1;
         }
     }
@@ -472,7 +495,7 @@ struct CsvTablo {
 }
 
 impl CsvTablo {
-    /// Dosya okunamazsa boş tablo (Python: OSError → hiç satır yok).
+    /// Dosya okunamazsa boş tablo.
     ///
     /// Bilinçli fark: Python bozuk UTF-8'de `UnicodeDecodeError` ile raporu tamamen
     /// düşürür; burada geçersiz baytlar U+FFFD olur.
@@ -514,6 +537,8 @@ pub struct Izleyici {
     uyarilan: HashSet<PathBuf>,
     kural_uyarildi: bool,
     temizlik_gunu: Option<NaiveDate>,
+    /// Ping kayıtlarının toplam boyut sınırı (bayt)
+    pub ust_sinir: u64,
 }
 
 impl Izleyici {
@@ -535,6 +560,7 @@ impl Izleyici {
             uyarilan: HashSet::new(),
             kural_uyarildi: false,
             temizlik_gunu: None,
+            ust_sinir: 100 << 20,
         }
     }
 
@@ -562,7 +588,11 @@ impl Izleyici {
         if n > 0 {
             log::info!("İzleyici: {PING_SAKLA_GUN} günden eski {n} ping kaydı silindi.");
         }
-        n
+        let m = ping_boyut_siniri(&self.klasor, bugun, self.ust_sinir);
+        if m > 0 {
+            log::info!("İzleyici: ping kayıtları {} MB'ı aştı, en eski {m} gün silindi.", self.ust_sinir >> 20);
+        }
+        n + m
     }
 
     /// Bir turun sonuçlarını kaydeder ve kesinti durumunu günceller.
@@ -667,7 +697,7 @@ impl Izleyici {
     }
 
     /// İzleyici dururken: açık dönemi son turun zamanında `notu` ile kapatır ve bekleyen
-    /// satırları yazmayı son kez dener (Python `_dongu`'nun `finally` bloğu).
+    /// satırları yazmayı son kez dener.
     pub fn kapat(&mut self, notu: &str) {
         match self.son.back().map(|o| o.zaman) {
             Some(son) => self.olayi_kapat(son, notu),
@@ -781,7 +811,7 @@ impl Kova {
     }
 }
 
-/// `0.1234` → `"%12,3"` (Python: `f"%{x * 100:.{basamak}f}".replace(".", ",")`).
+/// `0.1234` → `"%12,3"`.
 pub fn yuzde(x: Option<f64>, basamak: usize) -> String {
     match x {
         None => "-".to_string(),
@@ -794,7 +824,7 @@ pub fn sayi(n: u64) -> String {
     let s = n.to_string();
     let mut out = String::new();
     for (i, c) in s.chars().enumerate() {
-        if i > 0 && (s.len() - i) % 3 == 0 {
+        if i > 0 && (s.len() - i).is_multiple_of(3) {
             out.push('.');
         }
         out.push(c);

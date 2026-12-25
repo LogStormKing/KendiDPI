@@ -1,4 +1,4 @@
-//! IP / TCP / UDP paket işleme (Python: `packetlib.py`).
+//! IP / TCP / UDP paket işleme.
 //!
 //! WinDivert'e bağlı hiçbir şey yok: yönetici izni olmadan test edilir.
 //! Davranış Python sürümüyle bayt bayt aynıdır (tests/packet_golden.rs).
@@ -348,6 +348,17 @@ pub fn split_tcp_packet(pkt: &[u8], positions: &[usize], max_payload: usize) -> 
             p
         })
         .collect()
+}
+
+/// Bilerek düşük TTL ile yollanan yol keşfi paketi mi (`tracert`, `mtr`: ICMP echo, TTL 1-30)?
+/// Bekçi bunlara dokunursa her adım hedefmiş gibi görünür ve `tracert` işe yaramaz.
+pub fn is_path_probe(pkt: &[u8], ip: &IpInfo) -> bool {
+    let echo = match (ip.version, ip.proto) {
+        (4, PROTO_ICMP) => 8,
+        (6, PROTO_ICMPV6) => 128,
+        _ => return false,
+    };
+    ip.ttl <= 30 && pkt.get(ip.header_len) == Some(&echo)
 }
 
 /// Giden bir UDP paketine (ör. DNS sorgusu) karşılık gelen GELEN yanıt paketini üretir:

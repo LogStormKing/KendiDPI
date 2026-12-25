@@ -1,4 +1,4 @@
-//! DNS-over-HTTPS (RFC 8484) istemcisi (Python: `kaynak/dpi.py` `DohResolver`, satır 414-480).
+//! DNS-over-HTTPS (RFC 8484) istemcisi.
 //!
 //! Sunucular son başarılı olandan başlayarak sırayla denenir (yapışkan tercih), taze bağlantıda
 //! başarısız olan sunucudan hemen sonrakine geçilir, eski keep-alive bağlantısı koptuysa aynı
@@ -22,8 +22,15 @@ use std::time::{Duration, Instant};
 /// Python `--doh` varsayılan sunucu listesi: önce Cloudflare, olmazsa Google.
 pub const VARSAYILAN_SUNUCULAR: [&str; 4] = ["1.1.1.1", "1.0.0.1", "8.8.8.8", "8.8.4.4"];
 
-/// Bağlantı ve istek zaman aşımı (Python: `timeout=5`).
-pub const VARSAYILAN_ZAMAN_ASIMI: Duration = Duration::from_secs(5);
+/// Tek sunucu için bağlantı ve istek zaman aşımı.
+pub const VARSAYILAN_ZAMAN_ASIMI: Duration = Duration::from_secs(3);
+
+/// Bir sorgunun tüm sunuculara toplam harcayabileceği süre. Python sürümü 4 sunucu x 5 sn
+/// bekliyordu; uygulamalar o süre dolmadan vazgeçiyordu.
+pub const TOPLAM_SURE: Duration = Duration::from_secs(6);
+
+/// Hiçbir sunucu yanıt vermediyse yeni denemeye kadar geçen süre.
+pub const ARIZA_BEKLEME: Duration = Duration::from_secs(10);
 
 /// Cevap kaydı yoksa veya okunamazsa kullanılan varsayılan TTL (sn) (`packetlib.dns_min_ttl`).
 pub const VARSAYILAN_TTL: u32 = 60;
@@ -31,7 +38,7 @@ pub const VARSAYILAN_TTL: u32 = 60;
 /// Önbellekte tutulacak en uzun TTL (sn) (Python: `min(pl.dns_min_ttl(resp), 600)`).
 pub const MAKS_TTL: u32 = 600;
 
-/// Önbellek bu boyutu aştığında temizlenir (Python: `if len(self.cache) > 5000`).
+/// Önbellek bu boyutu aştığında temizlenir.
 pub const ONBELLEK_SINIRI: usize = 5000;
 
 const DOH_MIME: &str = "application/dns-message";
@@ -84,7 +91,7 @@ pub struct UreqTasiyici {
 }
 
 impl UreqTasiyici {
-    /// Varsayılan 5 sn zaman aşımı ile yeni taşıyıcı oluşturur.
+    /// Varsayılan zaman aşımı ile yeni taşıyıcı oluşturur.
     pub fn varsayilan() -> io::Result<Self> {
         Self::yeni(VARSAYILAN_ZAMAN_ASIMI)
     }
@@ -190,6 +197,10 @@ struct OnbellekKaydi {
 }
 
 struct Durum {
+    /// Tüm sunucular yanıtsız kaldıysa bu ana kadar yeniden denenmez
+    ariza: Option<Instant>,
+    /// Arıza süresi doldu, bir sorgu deneme yapıyor (diğerleri beklemez)
+    deneniyor: bool,
     tercih: usize,
     onbellek: HashMap<Vec<u8>, OnbellekKaydi>,
 }
@@ -203,13 +214,13 @@ pub struct DohResolver<T: Tasiyici = UreqTasiyici> {
 }
 
 impl DohResolver<UreqTasiyici> {
-    /// Varsayılan sunucu listesi (`1.1.1.1`, `1.0.0.1`, `8.8.8.8`, `8.8.4.4`) ve 5 sn zaman
+    /// Varsayılan sunucu listesi (`1.1.1.1`, `1.0.0.1`, `8.8.8.8`, `8.8.4.4`) ve varsayılan zaman
     /// aşımıyla yeni çözücü oluşturur.
     pub fn varsayilan() -> io::Result<Self> {
         Self::yeni(VARSAYILAN_SUNUCULAR)
     }
 
-    /// Verilen sunucu listesi ve varsayılan 5 sn zaman aşımıyla yeni çözücü oluşturur.
+    /// Verilen sunucu listesi ve varsayılan zaman aşımıyla yeni çözücü oluşturur.
     pub fn yeni<I, S>(sunucular: I) -> io::Result<Self>
     where
         I: IntoIterator<Item = S>,
@@ -244,7 +255,7 @@ impl<T: Tasiyici> DohResolver<T> {
         Self {
             servers,
             tasiyici,
-            durum: Mutex::new(Durum { tercih: 0, onbellek: HashMap::new() }),
+            durum: Mutex::new(Durum { ariza: None, deneniyor: false, tercih: 0, onbellek: HashMap::new() }),
         }
     }
 
@@ -304,7 +315,7 @@ impl<T: Tasiyici> DohResolver<T> {
 
         let simdi = saat();
         let baslangic = {
-            let d = self.durum.lock().unwrap_or_else(|e| e.into_inner());
+            let mut d = self.durum.lock().unwrap_or_else(|e| e.into_inner());
             if let Some(kayit) = d.onbellek.get(anahtar) {
                 if kayit.bitis > simdi {
                     let mut yanit = kayit.yanit.clone();
@@ -313,12 +324,35 @@ impl<T: Tasiyici> DohResolver<T> {
                     return Ok((yanit, true));
                 }
             }
+            if let Some(bitis) = d.ariza {
+                if simdi < bitis || d.deneniyor {
+                    return Err(io::Error::other("DoH sunucularına ulaşılamıyor"));
+                }
+                d.deneniyor = true;
+            }
             d.tercih % self.servers.len()
         };
+        let sonuc = self.sunuculari_dene(query, anahtar, baslangic, simdi, &mut saat);
+        let mut d = self.durum.lock().unwrap_or_else(|e| e.into_inner());
+        d.deneniyor = false;
+        d.ariza = if sonuc.is_ok() { None } else { Some(saat() + ARIZA_BEKLEME) };
+        sonuc.map(|y| (y, false))
+    }
 
+    fn sunuculari_dene(
+        &self,
+        query: &[u8],
+        anahtar: &[u8],
+        baslangic: usize,
+        ilk: Instant,
+        saat: &mut impl FnMut() -> Instant,
+    ) -> io::Result<Vec<u8>> {
         let mut son_hata: Option<io::Error> = None;
         let n = self.servers.len();
         for adim in 0..n {
+            if adim > 0 && saat().duration_since(ilk) >= TOPLAM_SURE {
+                break;
+            }
             let idx = (baslangic + adim) % n;
             let sunucu = &self.servers[idx];
             for _ in 0..2 {
@@ -352,7 +386,7 @@ impl<T: Tasiyici> DohResolver<T> {
                             log::info!("DoH sunucusu değişti: {}", sunucu);
                             d.tercih = idx;
                         }
-                        return Ok((data, false));
+                        return Ok(data);
                     }
                     Err(e) => {
                         son_hata = Some(e.hata);

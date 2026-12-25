@@ -88,7 +88,7 @@ fn test_logu() -> &'static TestLog {
     l
 }
 
-/// Python `kaynak/tests/test_ozellikler.py::test_doh_failover` testinin birebir karşılığı.
+/// Yanıt vermeyen sunucudan sıradakine geçiş.
 #[test]
 fn doh_failover() {
     let query = build_dns_query("discord.com", 1, 0xABCD);
@@ -344,4 +344,35 @@ fn varsayilan_ureq_cozucu_ag_olmadan_olusturulur() {
     let r = DohResolver::varsayilan().unwrap();
     assert_eq!(r.servers(), &VARSAYILAN_SUNUCULAR);
     assert_eq!(r.preferred_server(), Some("1.1.1.1"));
+}
+
+/// Tüm sunucular ölüyken her sorgu zaman aşımlarını baştan beklememeli; süre dolunca yalnız
+/// bir sorgu deneme yapmalı ve düzelince hemen normale dönmeli.
+#[test]
+fn tum_sunucular_oluyken_hizli_vazgecer_sonra_toparlar() {
+    use kendidpi_engine::doh::ARIZA_BEKLEME;
+    let cagrilar = Arc::new(Mutex::new(Vec::new()));
+    let calisiyor = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let c = Arc::clone(&calisiyor);
+    let t = SahteTasiyici::yeni(Arc::clone(&cagrilar), move |_, q| {
+        if c.load(std::sync::atomic::Ordering::Relaxed) {
+            Ok(sahte_dns_yaniti(q, [1, 2, 3, 4], 300))
+        } else {
+            Err(TasiyiciHata::taze(io::Error::new(io::ErrorKind::TimedOut, "zaman aşımı")))
+        }
+    });
+    let r = DohResolver::tasiyici_ile(["a", "b"], t);
+    let q = build_dns_query("discord.com", 1, 1);
+    let t0 = Instant::now();
+    assert!(r.resolve_at(&q, t0).is_err());
+    let ilk = cagrilar.lock().unwrap().len();
+    assert_eq!(ilk, 2);
+    for i in 0..5 {
+        assert!(r.resolve_at(&q, t0 + Duration::from_secs(i)).is_err());
+    }
+    assert_eq!(cagrilar.lock().unwrap().len(), ilk, "arıza süresinde sunucuya gidilmez");
+    calisiyor.store(true, std::sync::atomic::Ordering::Relaxed);
+    let sonra = t0 + ARIZA_BEKLEME + Duration::from_secs(1);
+    assert!(r.resolve_at(&q, sonra).is_ok());
+    assert!(r.resolve_at(&build_dns_query("x.com", 1, 2), sonra).is_ok());
 }

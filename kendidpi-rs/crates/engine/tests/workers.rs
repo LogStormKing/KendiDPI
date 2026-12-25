@@ -4,7 +4,7 @@
 //! - Python `kaynak/tests/test_ozellikler.py::test_process_hello_strategies` birebir karşılığı
 //! - `process_hello`: bölme konumları, strateji seçimi, alan adı eşleşmesi, liste dışı / bozuk /
 //!   SNI'sız paketler, IPv4 & IPv6, sahte düşük TTL'li paket OLMADIĞI değişmezi
-//! - WinDivert filtre dizeleri ve öncelik sabitlerinin Python (`kaynak/dpi.py`) ile bayt bayt
+//! - WinDivert filtre dizeleri ve öncelik sabitlerinin Python ile bayt bayt
 //!   birebir eşleşmesi
 //! - `netsh` hop limit ayrıştırıcısı (İngilizce ve Türkçe çıktılar, bozuk/boş girdiler)
 //! - `guard_process_packet`, `process_dns_packet`, `Stats`, `DomainList`, `izleyici_acik`
@@ -235,7 +235,7 @@ fn process_hello_bolme_konumlari_ve_sni_kesimi() {
     let pkt = ipv4_tcp(&ch, 65, 2000, [162, 159, 135, 232], 443);
 
     // "1,midsni" -> [1, sni_off + 11/2] = [1, sni_off + 5]
-    let out = process_hello_detail(&pkt, &DpiConfig::default(), &["discord.com"], None, None);
+    let out = process_hello_detail(&pkt, &DpiConfig::default(), &["discord.com"], None, None, None);
     assert!(out.is_hello && out.split_applied);
     assert_eq!(out.sni.as_deref(), Some(host));
     assert_eq!(out.positions, vec![1, sni_off + host.len() / 2]);
@@ -252,7 +252,7 @@ fn process_hello_bolme_konumlari_ve_sni_kesimi() {
         disorder: true,
         ..DpiConfig::default()
     };
-    let out2 = process_hello_detail(&pkt, &cfg, &["discord.com"], None, None);
+    let out2 = process_hello_detail(&pkt, &cfg, &["discord.com"], None, None, None);
     assert!(out2.split_applied && out2.disorder);
     assert_eq!(out2.positions, vec![2, sni_off + 1, sni_off + host.len() / 2]);
     assert_eq!(out2.packets.len(), 4);
@@ -260,7 +260,7 @@ fn process_hello_bolme_konumlari_ve_sni_kesimi() {
 
     // Geçersiz / aralık dışı bölme konumları -> paket dokunulmaz
     let cfg_bad = DpiConfig { split: "0,99999,abc".to_string(), ..DpiConfig::default() };
-    let out_bad = process_hello_detail(&pkt, &cfg_bad, &["discord.com"], None, None);
+    let out_bad = process_hello_detail(&pkt, &cfg_bad, &["discord.com"], None, None, None);
     assert!(out_bad.is_hello && !out_bad.split_applied);
     assert_eq!(out_bad.packets, vec![pkt]);
 }
@@ -293,7 +293,7 @@ fn process_hello_alan_adi_eslesmesi_ve_all_domains() {
     let mut store = StrategyStore::new(dir.path().join("stratejiler.json"));
     store.set("discord.com", Some("1"), false).unwrap();
     store.set("cdn.discord.com", Some("2,sni"), true).unwrap();
-    let detail = process_hello_detail(&pkt, &cfg, &["discord.com"], Some(&mut store), None);
+    let detail = process_hello_detail(&pkt, &cfg, &["discord.com"], Some(&mut store), None, None);
     assert!(detail.split_applied && detail.disorder);
     assert_eq!(detail.positions[0], 2);
     verify_and_reassemble(&pkt, &detail.packets);
@@ -306,14 +306,14 @@ fn process_hello_snisiz_client_hello_ve_ipv6() {
     let pkt_v4 = ipv4_tcp(&ch_no_sni, 65, 4000, [162, 159, 135, 232], 443);
 
     // split_unknown = true (varsayılan): sayısal konum (1) ile bölünür
-    let out_yes = process_hello_detail(&pkt_v4, &DpiConfig::default(), &["discord.com"], None, None);
+    let out_yes = process_hello_detail(&pkt_v4, &DpiConfig::default(), &["discord.com"], None, None, None);
     assert!(out_yes.is_hello && out_yes.split_applied && out_yes.sni.is_none());
     assert_eq!(out_yes.positions, vec![1]);
     verify_and_reassemble(&pkt_v4, &out_yes.packets);
 
     // split_unknown = false (--no-split-unknown): dokunulmaz
     let cfg_no = DpiConfig { split_unknown: false, ..DpiConfig::default() };
-    let out_no = process_hello_detail(&pkt_v4, &cfg_no, &["discord.com"], None, None);
+    let out_no = process_hello_detail(&pkt_v4, &cfg_no, &["discord.com"], None, None, None);
     assert!(out_no.is_hello && !out_no.split_applied);
     assert_eq!(out_no.packets, vec![pkt_v4]);
 
@@ -342,7 +342,7 @@ fn process_hello_bozuk_ve_hello_olmayan_paketler_dokunulmaz() {
     ];
 
     for pkt in cases {
-        let out = process_hello_detail(&pkt, &cfg, &doms, None, None);
+        let out = process_hello_detail(&pkt, &cfg, &doms, None, None, None);
         assert!(!out.is_hello, "ClientHello sayılmamalıydı");
         assert!(!out.split_applied);
         assert_eq!(out.packets, vec![pkt]);
@@ -351,8 +351,7 @@ fn process_hello_bozuk_ve_hello_olmayan_paketler_dokunulmaz() {
 
 // ============================================================================ filtre ve öncelik testi
 
-/// Filtre metinlerinin ve öncelik sabitlerinin `kaynak/dpi.py` satır 661-684, 1074-1075 ile
-/// bayt bayt aynı olduğunu doğrular.
+/// Filtre metinleri ve öncelikler Python sürümüyle (v1.3) bayt bayt aynı kalmalı.
 #[test]
 fn filtre_dizeleri_ve_oncelikler_python_ile_bayt_bayt_ayni() {
     assert_eq!(
@@ -520,7 +519,7 @@ fn dns_paketi_isleme_v4_v6_onbellek_ve_hata() {
 
     // IPv4: ilk çağrı önbelleksiz, ikinci çağrı önbellekten
     let pkt4 = ipv4_udp(&q, 65, [1, 1, 1, 1], 53);
-    let DnsOutcome::Reply { packet: rep4, cached: c1 } = process_dns_packet(&pkt4, &resolver) else {
+    let DnsOutcome::Reply { packet: rep4, cached: c1 } = process_dns_packet(&pkt4, &resolver, true) else {
         panic!("IPv4 DNS yanıtı bekleniyordu");
     };
     assert!(!c1);
@@ -529,14 +528,14 @@ fn dns_paketi_isleme_v4_v6_onbellek_ve_hata() {
     assert_eq!((ru4.src_port, ru4.dst_port), (53, 51515));
     assert_eq!(&ru4.payload[..2], &[0xBE, 0xEF]);
 
-    let DnsOutcome::Reply { cached: c2, .. } = process_dns_packet(&pkt4, &resolver) else {
+    let DnsOutcome::Reply { cached: c2, .. } = process_dns_packet(&pkt4, &resolver, true) else {
         panic!("önbellek yanıtı bekleniyordu");
     };
     assert!(c2);
 
     // IPv6
     let pkt6 = ipv6_udp(&q, 65, "2606:4700:4700::1111".parse().unwrap(), 53);
-    let DnsOutcome::Reply { packet: rep6, .. } = process_dns_packet(&pkt6, &resolver) else {
+    let DnsOutcome::Reply { packet: rep6, .. } = process_dns_packet(&pkt6, &resolver, true) else {
         panic!("IPv6 DNS yanıtı bekleniyordu");
     };
     assert!(checksums_ok(&rep6));
@@ -545,14 +544,14 @@ fn dns_paketi_isleme_v4_v6_onbellek_ve_hata() {
     // Kısa UDP yükü (< 12 bayt) -> passthrough (failed=false)
     let short_pkt = ipv4_udp(b"kisa", 65, [1, 1, 1, 1], 53);
     assert!(matches!(
-        process_dns_packet(&short_pkt, &resolver),
+        process_dns_packet(&short_pkt, &resolver, true),
         DnsOutcome::Passthrough { failed: false, .. }
     ));
 
     // DoH hatası -> passthrough (failed=true)
     let failing = DohResolver::tasiyici_ile(["1.1.1.1"], SabitTasiyici(Err("zaman aşımı")));
     assert!(matches!(
-        process_dns_packet(&pkt4, &failing),
+        process_dns_packet(&pkt4, &failing, true),
         DnsOutcome::Passthrough { failed: true, error: Some(_) }
     ));
 }
@@ -560,8 +559,8 @@ fn dns_paketi_isleme_v4_v6_onbellek_ve_hata() {
 #[test]
 fn stats_ozet_ve_sifirlama() {
     let s = Stats::new();
-    s.record_guard(false, false, 128, IpAddr::V4(Ipv4Addr::new(1, 1, 1, 1)), Some(443));
-    s.record_guard(true, true, 64, IpAddr::V4(Ipv4Addr::new(8, 8, 8, 8)), Some(53));
+    s.record_guard(false, false, 128);
+    s.record_guard(true, true, 64);
     s.record_dpi_hello();
     s.record_dpi_split(Some("discord.com"));
     s.record_dpi_split(None);
@@ -575,7 +574,7 @@ fn stats_ozet_ve_sifirlama() {
     assert!(snap.contains("TTL dağılımı: 128:1"), "{snap}");
     assert!(snap.contains("görülen (izleme): 1 | TTL dağılımı: 64:1"), "{snap}");
     assert!(snap.contains("ClientHello: 1 | bölünen: 2 | SNI'sız bölünen: 1 | alan adları: discord.com:1"), "{snap}");
-    assert!(snap.contains("DNS (DoH ile) yanıtlanan: 2 (önbellekten 1) | DNS hatası: 1 | hata: 1"), "{snap}");
+    assert!(snap.contains("DNS (DoH ile) yanıtlanan: 2 (önbellekten 1) | DNS hatası: 1 | yerel: 0 | engellenen QUIC: 0 | hata: 1"), "{snap}");
 
     s.reset();
     let empty = s.snapshot();
@@ -621,4 +620,151 @@ fn adli_mutex_ikinci_ornegi_engeller() {
     drop(g1);
     let g2 = acquire_named_mutex(&name).expect("bırakıldıktan sonra yeniden alınmalıydı");
     drop(g2);
+}
+
+// ============================================================================ v2 düzeltmeleri
+
+use kendidpi_engine::engine::{DPI_FILTER_FORWARD, QUIC_FILTER_ILK};
+use kendidpi_engine::windivert::{WinDivertDll, LAYER_NETWORK, LAYER_NETWORK_FORWARD};
+use kendidpi_engine::winnet::AgDurumu;
+use kendidpi_engine::workers::{dns_gecir, quic_engelle, DnsPolitika, IpHarita};
+use std::time::{Duration, Instant};
+
+/// `tracert` / `mtr`: bekçi TTL'i büyütürse her adım hedef gibi görünür.
+#[test]
+fn bekci_tracert_paketlerine_dokunmaz() {
+    let icmp = |ttl: u8, tur: u8| {
+        let mut p = vec![0x45, 0, 0, 28, 0, 1, 0, 0, ttl, 1, 0, 0, 192, 168, 1, 5, 8, 8, 8, 8, tur, 0, 0, 0, 0, 1, 0, 1];
+        kendidpi_core::packet::fix_checksums(&mut p);
+        p
+    };
+    let s = Stats::new();
+    for ttl in [1, 5, 30] {
+        let mut p = icmp(ttl, 8);
+        assert_eq!(guard_process_packet(&mut p, 65, false, false, &s), GuardAction::PassUnchanged);
+        assert_eq!(p[8], ttl);
+    }
+    // Normal ping ve düşük TTL'li TCP düzeltilmeye devam eder
+    assert!(matches!(guard_process_packet(&mut icmp(128, 8), 65, false, false, &s), GuardAction::Modified { .. }));
+    let mut tcp = ipv4_tcp(b"x", 5, 1, [8, 8, 8, 8], 443);
+    assert!(matches!(guard_process_packet(&mut tcp, 65, false, false, &s), GuardAction::Modified { .. }));
+}
+
+/// SNI ikinci TCP parçasına kaymışsa siteye özel yöntem IP → ad haritasından bulunur.
+#[test]
+fn sni_gorunmuyorsa_ip_haritasi_kullanilir() {
+    let d = tempdir().unwrap();
+    let yol = d.path().join("stratejiler.json");
+    std::fs::write(&yol, r#"{"discord.com": {"disorder": true, "split": "2,sni"}}"#).unwrap();
+    let mut st = StrategyStore::new(&yol);
+    let hello = build_client_hello(Some("discord.com"));
+    let sni = parse_client_hello(&hello).sni_offset.unwrap();
+    let pkt = ipv4_tcp(&hello[..sni], 65, 1000, [162, 159, 135, 232], 443);
+    let cfg = DpiConfig { split_unknown: false, ..DpiConfig::default() };
+    let doms = ["discord.com"];
+    let ipucusuz = process_hello_detail(&pkt, &cfg, &doms, Some(&mut st), None, None);
+    assert_eq!(ipucusuz.packets.len(), 1, "ad bilinmiyorsa ve split_unknown kapalıysa bölünmez");
+    let ipuclu = process_hello_detail(&pkt, &cfg, &doms, Some(&mut st), None, Some("cdn.discord.com"));
+    assert!(ipuclu.disorder && ipuclu.packets.len() == 2, "{:?}", ipuclu.positions);
+    assert_eq!(verify_and_reassemble(&pkt, &ipuclu.packets), hello[..sni]);
+}
+
+#[test]
+fn ip_haritasi() {
+    let h = IpHarita::default();
+    let (t, ip) = (Instant::now(), IpAddr::V4(Ipv4Addr::new(1, 2, 3, 4)));
+    h.ekle("ornek.com", &[ip], t);
+    h.ekle("cdn.discord.com", &[ip], t);
+    h.ekle("baska.net", &[ip], t);
+    assert_eq!(h.adlar(ip, t).len(), 3);
+    assert_eq!(h.listedeki(ip, &["discord.com"], t).as_deref(), Some("cdn.discord.com"));
+    assert!(h.adlar(ip, t + Duration::from_secs(7 * 3600)).is_empty(), "eski kayıt kullanılmaz");
+    for i in 0..60_000u32 {
+        h.ekle("x.com", &[IpAddr::V4(Ipv4Addr::from(i))], t);
+    }
+    assert!((0..60_000u32).filter(|i| !h.adlar(IpAddr::V4(Ipv4Addr::from(*i)), t).is_empty()).count() <= 20_000, "sınırsız büyümemeli");
+}
+
+#[test]
+fn quic_yalniz_listedekilere() {
+    let l = ["discord.com"];
+    let a = |x: &[&str]| x.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+    assert!(quic_engelle(&a(&["www.discord.com"]), &l, false));
+    assert!(quic_engelle(&a(&["google.com", "discord.com"]), &l, false));
+    assert!(!quic_engelle(&a(&["google.com"]), &l, false));
+    assert!(quic_engelle(&a(&[]), &l, false), "adı bilinmeyen adres TCP'ye düşürülür");
+    assert!(quic_engelle(&a(&["google.com"]), &l, true));
+}
+
+#[test]
+fn yerel_dns_sorgulari_doh_a_gitmez() {
+    let q = |ad: &str| kendidpi_core::dns::build_dns_query(ad, 1, 7);
+    let ag = AgDurumu { vpn_arayuzleri: vec![9], dns_ekleri: vec!["ofis.sirket.com.tr".into()] };
+    let p = DnsPolitika { istisna: vec!["banka.com".into()], yedek: true };
+    assert!(dns_gecir(&q("discord.com"), 9, &p, &ag), "VPN arayüzü");
+    for ad in ["yazici", "nas.local", "git.ofis.sirket.com.tr", "www.banka.com"] {
+        assert!(dns_gecir(&q(ad), 5, &p, &ag), "{ad}");
+    }
+    assert!(!dns_gecir(&q("discord.com"), 5, &p, &ag));
+}
+
+/// Filtreleri gerçek WinDivert derleyicisi kabul ediyor mu (yönetici izni gerekmez)?
+#[test]
+fn filtreler_derleniyor() {
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../KendiDPI");
+    let dll = WinDivertDll::load_from_dir(&dir).expect("KendiDPI/WinDivert.dll");
+    for (f, k) in [
+        (guard_filter(65).as_str(), LAYER_NETWORK),
+        (forward_guard_filter(65).as_str(), LAYER_NETWORK_FORWARD),
+        (DPI_FILTER_FAST, LAYER_NETWORK),
+        (DPI_FILTER_FORWARD, LAYER_NETWORK_FORWARD),
+        (QUIC_FILTER, LAYER_NETWORK),
+        (QUIC_FILTER_ILK, LAYER_NETWORK),
+        (DNS_FILTER, LAYER_NETWORK),
+    ] {
+        let (ok, hata, konum) = dll.filter_ok(f, k).unwrap();
+        assert!(ok, "{f}: {hata} (konum {konum})");
+    }
+}
+
+/// Düzenleyici dosyayı kaydederken kilitli tutarsa liste sonra yine de yenilenmeli.
+#[test]
+fn kilitli_liste_sonra_okunur() {
+    use std::os::windows::fs::OpenOptionsExt;
+    let d = tempfile::tempdir().unwrap();
+    let yol = d.path().join("domains.txt");
+    std::fs::write(&yol, "a.com\n").unwrap();
+    let l = DomainList::new(&yol);
+    std::fs::write(&yol, "a.com\nb.com\n").unwrap();
+    let yeni = std::fs::OpenOptions::new().write(true).open(&yol).unwrap();
+    yeni.set_modified(std::time::SystemTime::now() + std::time::Duration::from_secs(5)).unwrap();
+    drop(yeni);
+    let kilit = std::fs::OpenOptions::new().read(true).share_mode(0).open(&yol).unwrap();
+    assert_eq!(l.reload_if_changed().len(), 1, "okunamazken eski liste kalır");
+    drop(kilit);
+    assert_eq!(l.reload_if_changed().len(), 2, "kilit kalkınca yeni liste okunur");
+    let kilit = std::fs::OpenOptions::new().read(true).share_mode(0).open(&yol).unwrap();
+    let l = DomainList::new(&yol);
+    assert_eq!(l.len(), 0);
+    drop(kilit);
+    assert_eq!(l.reload_if_changed().len(), 2, "açılışta kilitliyse de sonradan okunur");
+}
+
+struct YokTasiyici;
+
+impl Tasiyici for YokTasiyici {
+    fn gonder(&self, _sunucu: &str, sorgu: &[u8]) -> Result<Vec<u8>, TasiyiciHata> {
+        let mut r = sorgu.to_vec();
+        (r[2], r[3]) = (0x81, 0x83); // NXDOMAIN
+        Ok(r)
+    }
+}
+
+/// Modeme sorulan ve internette olmayan ad: düz DNS'e izin yoksa modeme (oradan operatöre) gitmez.
+#[test]
+fn olmayan_ad_duz_dns_kapaliyken_sizmaz() {
+    let r = DohResolver::tasiyici_ile(["1.1.1.1"], YokTasiyici);
+    let pkt = ipv4_udp(&build_dns_query("yazici-odasi.com", 1, 7), 65, [192, 168, 1, 1], 53);
+    assert!(matches!(process_dns_packet(&pkt, &r, true), DnsOutcome::Passthrough { failed: false, .. }));
+    assert!(matches!(process_dns_packet(&pkt, &r, false), DnsOutcome::Reply { .. }));
 }

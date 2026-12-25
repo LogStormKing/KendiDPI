@@ -1,4 +1,4 @@
-//! WinDivert 2.x için ince FFI sarmalayıcısı (Python: `kaynak/dpi.py` satır 85-230, 483-490).
+//! WinDivert 2.x için ince FFI sarmalayıcısı.
 //!
 //! `WinDivert.dll` çalışma anında exe'nin bulunduğu klasörden `libloading` ile yüklenir;
 //! DLL veya `WinDivert64.sys` eksikse ya da 1.x sürümü konulduysa Python'daki Türkçe hata
@@ -61,10 +61,10 @@ pub const ADDR_SIZE: usize = 80;
 /// Bir IP paketinin alabileceği en büyük uzunluk.
 pub const MAX_PACKET: usize = 0xFFFF;
 
-/// Sık görülen Windows / WinDivert hata kodlarının Türkçe açıklamaları (Python: `WINDIVERT_ERRORS`).
+/// Sık görülen Windows / WinDivert hata kodlarının Türkçe açıklamaları.
 pub const WINDIVERT_ERRORS: &[(u32, &str)] = &[
     (2, "WinDivert64.sys bulunamadı. WinDivert.dll ile aynı klasörde olmalı."),
-    (5, "Erişim reddedildi. Programı YÖNETİCİ olarak çalıştır (baslat.bat)."),
+    (5, "Erişim reddedildi. Programı YÖNETİCİ olarak çalıştır."),
     (87, "Geçersiz filtre/parametre. WinDivert sürümü 2.x olmalı."),
     (
         577,
@@ -92,7 +92,7 @@ pub fn hata_mesaji(kod: u32) -> &'static str {
         .map_or("Bilinmeyen hata", |&(_, m)| m)
 }
 
-/// Bir WinDivert C çağrısının başarısız olması (Python: `WinDivertError`).
+/// Bir WinDivert C çağrısının başarısız olması.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct WinDivertError {
     pub func: &'static str,
@@ -409,6 +409,31 @@ fn sembol_al<T: Copy>(lib: &Library, ad: &[u8], ozel_hata: Option<&str>) -> io::
     })
 }
 
+/// Kabul edilen WinDivert dosyalarının SHA-256 özetleri: (DLL, sürücü). Yeni bir WinDivert
+/// sürümüne geçerken resmî paketin özetleri buraya eklenir.
+pub const BILINEN_DOSYALAR: &[(&str, &str)] = &[(
+    "6110bfa44667405179c3e15e12af1b62037e447ed59b054b19042032995e6c7e",
+    "e69b5ba3f0cd6cfb2983e442636e7f0b342b61b15264b0328317d4559c82cf50",
+)];
+
+/// Dosyalar yönetici yetkisiyle (sürücü ise çekirdekte) çalışır: programla gelenler değilse
+/// yüklenmez.
+fn dosyalari_dogrula(dll: &Path, sys: &Path) -> io::Result<()> {
+    let ozet = |p: &Path| kendidpi_core::imza::sha256_dosya(p);
+    let (d, s) = (ozet(dll)?, ozet(sys)?);
+    if BILINEN_DOSYALAR.iter().any(|(a, b)| *a == d && *b == s) {
+        return Ok(());
+    }
+    Err(io::Error::new(
+        io::ErrorKind::InvalidData,
+        format!(
+            "WinDivert dosyaları programla gelenler değil (bozulmuş ya da değiştirilmiş), yüklenmedi: {}\n\
+             Ayarlayıcı ile \"DPI aracını kur\" seçeneğini yeniden çalıştır.",
+            dll.parent().unwrap_or(dll).display()
+        ),
+    ))
+}
+
 impl WinDivertDll {
     /// Verilen klasördeki `WinDivert.dll` (ve yanındaki `WinDivert64.sys`) dosyalarını doğrular
     /// ve DLL'i yükler.
@@ -426,8 +451,7 @@ impl WinDivertDll {
                 io::ErrorKind::NotFound,
                 format!(
                     "WinDivert.dll bulunamadı: {}\n\
-                     GoodbyeDPI klasöründeki x86_64 alt klasöründen WinDivert.dll ve \
-                     WinDivert64.sys dosyalarını bu klasöre kopyala (README'ye bak).",
+                     Program eksik kopyalanmış: Ayarlayıcı ile \"DPI aracını kur\" seçeneğini çalıştır.",
                     dll_yolu.display()
                 ),
             ));
@@ -438,6 +462,7 @@ impl WinDivertDll {
                 format!("WinDivert64.sys bulunamadı: {}", sys_yolu.display()),
             ));
         }
+        dosyalari_dogrula(&dll_yolu, &sys_yolu)?;
 
         // SAFETY: `dll_yolu` uygulama klasöründeki `WinDivert.dll` dosyasıdır; Windows
         // `LoadLibraryW` ile yüklenir ve DLL'in `DllMain` başlatması işletim sistemi tarafından
@@ -486,7 +511,6 @@ impl WinDivertDll {
     }
 
     /// Filtre sözdizimini `WinDivertHelperCompileFilter` ile doğrular
-    /// (Python: `WinDivert.filter_ok`).
     pub fn filter_ok(&self, filtre: &str, katman: u32) -> io::Result<(bool, String, u32)> {
         let c_filtre = CString::new(filtre).map_err(|_| {
             io::Error::new(io::ErrorKind::InvalidInput, "Filtre NUL baytı içeremez.")
@@ -822,7 +846,7 @@ mod tests {
         let e = WinDivertError::new("WinDivertOpen", 5);
         assert_eq!(
             e.to_string(),
-            "WinDivertOpen başarısız (hata 5): Erişim reddedildi. Programı YÖNETİCİ olarak çalıştır (baslat.bat)."
+            "WinDivertOpen başarısız (hata 5): Erişim reddedildi. Programı YÖNETİCİ olarak çalıştır."
         );
         let io_e: io::Error = e.clone().into();
         assert_eq!(io_e.kind(), io::ErrorKind::PermissionDenied);
@@ -837,7 +861,7 @@ mod tests {
         assert_eq!(err.kind(), io::ErrorKind::NotFound);
         let msg = err.to_string();
         assert!(msg.contains("WinDivert.dll bulunamadı"), "{msg}");
-        assert!(msg.contains("GoodbyeDPI"), "{msg}");
+        assert!(msg.contains("Ayarlayıcı"), "{msg}");
 
         // DLL var, WinDivert64.sys yok
         fs::write(bos.path().join("WinDivert.dll"), b"sahte").unwrap();
@@ -845,10 +869,10 @@ mod tests {
         assert_eq!(err2.kind(), io::ErrorKind::NotFound);
         assert!(err2.to_string().contains("WinDivert64.sys bulunamadı"), "{err2}");
 
-        // İkisi de var ama DLL bozuk: çökmemeli, anlaşılır hata vermeli
+        // İkisi de var ama programla gelenler değil: yönetici yetkisiyle yüklenmemeli
         fs::write(bos.path().join("WinDivert64.sys"), b"sahte").unwrap();
         let err3 = WinDivertDll::load_from_dir(bos.path()).unwrap_err();
-        assert!(err3.to_string().contains("WinDivert.dll yüklenemedi"), "{err3}");
+        assert!(err3.to_string().contains("programla gelenler değil"), "{err3}");
 
         // Exe klasöründe (target/debug/...) DLL yokken `WinDivert::open` anlaşılır hata döner
         let err4 = WinDivert::open("true", LAYER_NETWORK, 0, 0).unwrap_err();

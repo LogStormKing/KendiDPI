@@ -1,4 +1,4 @@
-//! Paket işçileri ve istatistikler (Python: `kaynak/dpi.py` satır 230-414, 493-554, 601-633).
+//! Paket işçileri ve istatistikler.
 //!
 //! - [`Stats`]: atomik sayaçlar ve özet biçimlendirme.
 //! - [`guard_worker`]: TTL bekçisi (yerel ve WSL/sanal makine aktarılan trafiği).
@@ -9,19 +9,22 @@
 //! - [`dns_worker`] + saf [`process_dns_packet`]: UDP 53 sorgularını DoH üzerinden çözüp
 //!   `core::packet::build_udp_reply` ile gelen paket olarak enjekte eder.
 //!
-//! Python'dan bilinçli farklar:
-//! - Tek küresel `STATS` / `STRATEGY_STORE` / `OVERRIDES` yerine işçilere `Arc` ile geçirilir
-//!   ve `process_hello` tamamen saf tutulur (paralel ve ağsız test edilebilir).
-//! - `Stats`'ta skaler sayaçlar ve 0..255 TTL histogramları kilit gerektirmeyen `AtomicU64`'tür;
-//!   yalnızca hedef ve alan adı haritaları `Mutex` kullanır.
-//! - `dns_worker`'da kuyruk üst sınırı (512 paket) vardır; taşma olursa sorgu düşürülmez,
-//!   doğrudan iletilir. Kapatma sonrasında geç dönen DoH yanıtları enjekte edilmez.
+//! Python sürümünden (v1.3) farklar:
+//! - `tracert` / `mtr` paketlerine (ICMP echo, TTL 1-30) bekçi dokunmaz.
+//! - Yerel adlar, VPN arayüzünden çıkan sorgular ve kullanıcının istisnaları DoH'a gitmez.
+//! - DoH çalışmıyorsa her sorgu ayrı ayrı beklemez; durum arayüze bildirilir ve istenirse
+//!   düz DNS'e düşmek yerine SERVFAIL döner.
+//! - DNS yanıtlarından IP → ad haritası tutulur ([`IpHarita`]): SNI'ı görünmeyen büyük
+//!   ClientHello'ya da siteye özel yöntem uygulanır, QUIC yalnız listedeki sitelere kapatılır.
+//! - Üst üste hata veren işçi sonsuz döngüde kalmaz, çıkar; motor bunu fark edip yeniden başlar.
 
 use crate::doh::{DohResolver, Tasiyici};
 use crate::windivert::{Adres, WinDivert, MAX_PACKET};
+use crate::winnet::AgDurumu;
+use kendidpi_core::dns;
 use kendidpi_core::domains::read_domains;
 use kendidpi_core::packet::{
-    build_udp_reply, is_local_destination, parse_ip, parse_tcp, parse_udp, set_ttl,
+    build_udp_reply, is_local_destination, is_path_probe, parse_ip, parse_tcp, parse_udp, set_ttl,
     split_tcp_packet, IpInfo, MAX_SEGMENT_PAYLOAD, PROTO_ICMP, PROTO_ICMPV6, PROTO_TCP, PROTO_UDP,
 };
 use kendidpi_core::strategy::StrategyStore;
@@ -35,13 +38,16 @@ use std::sync::{Arc, Condvar, Mutex};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime};
 
-/// `dns_worker` içindeki eşzamanlı DoH iş parçacığı sayısı (Python: `max_workers=8`).
+/// `dns_worker` içindeki eşzamanlı DoH iş parçacığı sayısı.
 pub const DOH_POOL_WORKERS: usize = 8;
 
 /// `dns_worker` kuyruğunda bekleyebilecek en fazla sorgu sayısı.
 const DNS_QUEUE_LIMIT: usize = 512;
 
-/// `DomainList` dosya değişiklik denetim aralığı (Python: `2` sn).
+/// VPN arayüzleri ve ağın DNS son ekleri bu aralıkla yeniden okunur.
+const AG_YENILE: Duration = Duration::from_secs(10);
+
+/// `DomainList` dosya değişiklik denetim aralığı.
 const DOMAIN_RECHECK: Duration = Duration::from_secs(2);
 
 /// Bekçi loglarında en fazla kaç farklı `(ttl, proto, port)` üçlüsü uyarı olarak basılır.
@@ -49,14 +55,13 @@ const GUARD_LOG_LIMIT: usize = 200;
 
 // ============================================================================ Stats
 
-/// Motor istatistikleri (Python: `Stats`, satır 230-268).
+/// Motor istatistikleri.
 pub struct Stats {
     pub guard_fixed: AtomicU64,
     /// İzleme (`--watch`) modunda görülen TTL != hedef paket sayısı.
     pub guard_seen_bad: AtomicU64,
     pub guard_local_skipped: AtomicU64,
     guard_by_ttl: [AtomicU64; 256],
-    guard_by_target: Mutex<HashMap<String, u64>>,
     /// WSL / sanal makineden aktarılan, TTL'i düzeltilen paketler.
     pub fwd_fixed: AtomicU64,
     /// İzleme modunda görülen aktarılan paketler.
@@ -69,6 +74,11 @@ pub struct Stats {
     pub dns_answered: AtomicU64,
     pub dns_cached: AtomicU64,
     pub dns_failed: AtomicU64,
+    /// Yerel ad / VPN / istisna olduğu için dokunulmadan geçirilen sorgular
+    pub dns_local: AtomicU64,
+    /// DoH şu an çalışmıyor (sorgular şifresiz gidiyor ya da reddediliyor)
+    pub doh_down: AtomicBool,
+    pub quic_blocked: AtomicU64,
     pub errors: AtomicU64,
 }
 
@@ -85,7 +95,6 @@ impl Stats {
             guard_seen_bad: AtomicU64::new(0),
             guard_local_skipped: AtomicU64::new(0),
             guard_by_ttl: std::array::from_fn(|_| AtomicU64::new(0)),
-            guard_by_target: Mutex::new(HashMap::new()),
             fwd_fixed: AtomicU64::new(0),
             fwd_seen: AtomicU64::new(0),
             fwd_by_ttl: std::array::from_fn(|_| AtomicU64::new(0)),
@@ -96,11 +105,14 @@ impl Stats {
             dns_answered: AtomicU64::new(0),
             dns_cached: AtomicU64::new(0),
             dns_failed: AtomicU64::new(0),
+            dns_local: AtomicU64::new(0),
+            doh_down: AtomicBool::new(false),
+            quic_blocked: AtomicU64::new(0),
             errors: AtomicU64::new(0),
         }
     }
 
-    /// Tüm sayaçları sıfırlar (Python: `Stats.reset`).
+    /// Tüm sayaçları sıfırlar.
     pub fn reset(&self) {
         for c in [
             &self.guard_fixed,
@@ -114,17 +126,19 @@ impl Stats {
             &self.dns_answered,
             &self.dns_cached,
             &self.dns_failed,
+            &self.dns_local,
+            &self.quic_blocked,
             &self.errors,
         ] {
             c.store(0, Ordering::Relaxed);
         }
+        self.doh_down.store(false, Ordering::Relaxed);
         for c in &self.guard_by_ttl {
             c.store(0, Ordering::Relaxed);
         }
         for c in &self.fwd_by_ttl {
             c.store(0, Ordering::Relaxed);
         }
-        self.guard_by_target.lock().unwrap_or_else(|e| e.into_inner()).clear();
         self.dpi_by_domain.lock().unwrap_or_else(|e| e.into_inner()).clear();
     }
 
@@ -136,7 +150,7 @@ impl Stats {
         self.guard_local_skipped.fetch_add(1, Ordering::Relaxed);
     }
 
-    pub fn record_guard(&self, forward: bool, watch: bool, ttl: u8, dst: IpAddr, port: Option<u16>) {
+    pub fn record_guard(&self, forward: bool, watch: bool, ttl: u8) {
         if forward {
             self.fwd_by_ttl[usize::from(ttl)].fetch_add(1, Ordering::Relaxed);
             if watch {
@@ -146,16 +160,6 @@ impl Stats {
             }
         } else {
             self.guard_by_ttl[usize::from(ttl)].fetch_add(1, Ordering::Relaxed);
-            let target = match port {
-                Some(p) => format!("{dst}:{p}"),
-                None => format!("{dst}:-"),
-            };
-            *self
-                .guard_by_target
-                .lock()
-                .unwrap_or_else(|e| e.into_inner())
-                .entry(target)
-                .or_insert(0) += 1;
             if watch {
                 self.guard_seen_bad.fetch_add(1, Ordering::Relaxed);
             } else {
@@ -172,12 +176,11 @@ impl Stats {
         self.dpi_split.fetch_add(1, Ordering::Relaxed);
         match sni {
             Some(host) => {
-                *self
-                    .dpi_by_domain
-                    .lock()
-                    .unwrap_or_else(|e| e.into_inner())
-                    .entry(host.to_string())
-                    .or_insert(0) += 1;
+                let mut m = self.dpi_by_domain.lock().unwrap_or_else(|e| e.into_inner());
+                // Günlerce açık kalan programda sınırsız büyümesin
+                if m.len() < 10_000 || m.contains_key(host) {
+                    *m.entry(host.to_string()).or_insert(0) += 1;
+                }
             }
             None => {
                 self.dpi_unknown_sni.fetch_add(1, Ordering::Relaxed);
@@ -225,7 +228,7 @@ impl Stats {
         items
     }
 
-    /// Python `Stats.snapshot()` çıktısıyla aynı biçimde özet metni üretir.
+    /// Günlüğe yazılan özet metni.
     pub fn snapshot(&self) -> String {
         let top_ttl = fmt_top_u8(&self.top_guard_ttls(5));
         let top_fwd = fmt_top_u8(&self.top_fwd_ttls(5));
@@ -238,10 +241,10 @@ impl Stats {
             }
         };
         format!(
-            "[ÖZET] TTL düzeltilen: {} | TTL!=65 görülen (izleme): {} | yerel atlanan: {} | TTL dağılımı: {}\n\
+            "[ÖZET] TTL düzeltilen: {} | farklı TTL görülen (izleme): {} | yerel atlanan: {} | TTL dağılımı: {}\n\
              \x20      Aktarılan (WSL/sanal makine) düzeltilen: {} | görülen (izleme): {} | TTL dağılımı: {}\n\
              \x20      ClientHello: {} | bölünen: {} | SNI'sız bölünen: {} | alan adları: {}\n\
-             \x20      DNS (DoH ile) yanıtlanan: {} (önbellekten {}) | DNS hatası: {} | hata: {}",
+             \x20      DNS (DoH ile) yanıtlanan: {} (önbellekten {}) | DNS hatası: {} | yerel: {} | engellenen QUIC: {} | hata: {}",
             self.guard_fixed.load(Ordering::Relaxed),
             self.guard_seen_bad.load(Ordering::Relaxed),
             self.guard_local_skipped.load(Ordering::Relaxed),
@@ -256,6 +259,8 @@ impl Stats {
             self.dns_answered.load(Ordering::Relaxed),
             self.dns_cached.load(Ordering::Relaxed),
             self.dns_failed.load(Ordering::Relaxed),
+            self.dns_local.load(Ordering::Relaxed),
+            self.quic_blocked.load(Ordering::Relaxed),
             self.errors.load(Ordering::Relaxed),
         )
     }
@@ -286,13 +291,15 @@ fn fmt_top_u8(items: &[(u8, u64)]) -> String {
 // ============================================================================ DomainList
 
 struct DomainListState {
+    /// Okunabilen son halinin zamanı
     mtime: Option<SystemTime>,
+    /// Okunamayan halinin zamanı (aynı uyarı iki saniyede bir yazılmasın)
+    okunamayan: Option<Option<SystemTime>>,
     domains: Arc<Vec<String>>,
     next_check: Instant,
 }
 
 /// `domains.txt`'i tutar; dosya değişince (en fazla 2 sn'de bir bakar) yeniden okur
-/// (Python: `DomainList`, satır 601-633).
 pub struct DomainList {
     path: PathBuf,
     state: Mutex<DomainListState>,
@@ -301,18 +308,19 @@ pub struct DomainList {
 impl DomainList {
     pub fn new(path: impl Into<PathBuf>) -> Self {
         let path = path.into();
-        let mtime = file_mtime(&path);
-        let domains = match read_domains(&path) {
-            Ok(d) => d,
+        let m = file_mtime(&path);
+        let (domains, mtime, okunamayan) = match read_domains(&path) {
+            Ok(d) => (d, m, None),
             Err(e) => {
                 log::warn!("domains.txt okunamadı ({e}), boş liste ile başlanıyor.");
-                Vec::new()
+                (Vec::new(), None, Some(m))
             }
         };
         Self {
             path,
             state: Mutex::new(DomainListState {
                 mtime,
+                okunamayan,
                 domains: Arc::new(domains),
                 next_check: Instant::now() + DOMAIN_RECHECK,
             }),
@@ -353,18 +361,22 @@ impl DomainList {
     fn reload_locked(&self, st: &mut DomainListState) {
         let m = file_mtime(&self.path);
         if m != st.mtime {
-            st.mtime = m;
             match read_domains(&self.path) {
                 Ok(new) => {
+                    st.mtime = m;
+                    st.okunamayan = None;
                     log::info!(
                         "domains.txt değişti: {} alan adı yüklendi (yeniden başlatmaya gerek yok).",
                         new.len()
                     );
                     st.domains = Arc::new(new);
                 }
-                Err(e) => {
+                // Düzenleyici ya da antivirüs dosyayı kısa süre kilitlemiş olabilir: sonra yine denenir
+                Err(e) if st.okunamayan != Some(m) => {
+                    st.okunamayan = Some(m);
                     log::warn!("domains.txt okunamadı ({e}), eski liste kullanılıyor.");
                 }
+                Err(_) => {}
             }
         }
     }
@@ -374,9 +386,80 @@ fn file_mtime(path: &Path) -> Option<SystemTime> {
     std::fs::metadata(path).and_then(|m| m.modified()).ok()
 }
 
+// ============================================================================ IP → ad haritası
+
+/// Çözülen adların adresleri. Aynı IP'yi birçok site paylaşabildiği (CDN) için IP başına ad
+/// listesi tutulur.
+#[derive(Default)]
+pub struct IpHarita {
+    harita: Mutex<HashMap<IpAddr, Vec<(String, Instant)>>>,
+}
+
+impl IpHarita {
+    /// Uygulamalar adresi TTL'den uzun süre kullanabildiği için kayıtlar uzun yaşar.
+    const OMUR: Duration = Duration::from_secs(6 * 3600);
+    const UST_SINIR: usize = 20_000;
+    const IP_BASINA: usize = 32;
+
+    pub fn ekle(&self, ad: &str, ipler: &[IpAddr], simdi: Instant) {
+        let mut h = self.harita.lock().unwrap_or_else(|e| e.into_inner());
+        if h.len() >= Self::UST_SINIR {
+            h.retain(|_, v| v.iter().any(|(_, t)| simdi.duration_since(*t) < Self::OMUR / 6));
+            if h.len() >= Self::UST_SINIR {
+                h.clear();
+            }
+        }
+        for ip in ipler {
+            let v = h.entry(*ip).or_default();
+            v.retain(|(a, t)| a != ad && simdi.duration_since(*t) < Self::OMUR);
+            if v.len() >= Self::IP_BASINA {
+                v.remove(0);
+            }
+            v.push((ad.to_string(), simdi));
+        }
+    }
+
+    /// Bu adrese çözülmüş adlar (en yenisi sonda). Bilinmiyorsa boş.
+    pub fn adlar(&self, ip: IpAddr, simdi: Instant) -> Vec<String> {
+        let h = self.harita.lock().unwrap_or_else(|e| e.into_inner());
+        h.get(&ip)
+            .map(|v| v.iter().filter(|(_, t)| simdi.duration_since(*t) < Self::OMUR).map(|(a, _)| a.clone()).collect())
+            .unwrap_or_default()
+    }
+
+    /// Bu adrese çözülmüş, listedeki en yeni ad.
+    pub fn listedeki<S: AsRef<str>>(&self, ip: IpAddr, domains: &[S], simdi: Instant) -> Option<String> {
+        self.adlar(ip, simdi).into_iter().rev().find(|a| domain_matches(a, domains))
+    }
+}
+
 // ============================================================================ yardımcılar
 
-/// IPv4/IPv6 paketindeki TCP veya UDP hedef portunu okur (Python: `_dst_port`).
+/// `recv` üst üste hata verirse kısa bekler, sınır aşılınca işçinin çıkmasını ister. Python
+/// sürümünde bu durumda döngü durmadan dönüp günlüğü dolduruyordu.
+#[derive(Default)]
+struct HataSerisi(u32);
+
+impl HataSerisi {
+    const SINIR: u32 = 20;
+
+    /// `false` dönerse işçi çıkmalı.
+    fn hata(&mut self, ad: &str, e: &io::Error, stats: &Stats) -> bool {
+        self.0 += 1;
+        stats.inc_errors();
+        if self.0 == 1 || self.0 == Self::SINIR {
+            log::error!("{ad}: {e}");
+        }
+        thread::sleep(Duration::from_millis(50));
+        self.0 < Self::SINIR
+    }
+
+    fn sifirla(&mut self) {
+        self.0 = 0;
+    }
+}
+
+/// IPv4/IPv6 paketindeki TCP veya UDP hedef portunu okur.
 pub fn dst_port(pkt: &[u8], ip: &IpInfo) -> Option<u16> {
     if (ip.proto == PROTO_TCP || ip.proto == PROTO_UDP) && pkt.len() >= ip.header_len + 4 {
         Some(u16::from_be_bytes([pkt[ip.header_len + 2], pkt[ip.header_len + 3]]))
@@ -385,7 +468,7 @@ pub fn dst_port(pkt: &[u8], ip: &IpInfo) -> Option<u16> {
     }
 }
 
-/// Protokol numarasını okunabilir ada çevirir (Python: `_proto_name`).
+/// Protokol numarasını okunabilir ada çevirir.
 pub fn proto_name(p: u8) -> String {
     match p {
         PROTO_ICMP => "ICMP".to_string(),
@@ -397,7 +480,7 @@ pub fn proto_name(p: u8) -> String {
 }
 
 /// Paketi WinDivert üzerinden gönderir; hata olursa (handle kapanmadıysa) loglar ve
-/// `stats.errors` sayacını artırır (Python: `_safe_send`).
+/// `stats.errors` sayacını artırır.
 pub fn safe_send(wd: &WinDivert, pkt: &[u8], addr: &Adres, stats: &Stats) {
     if let Err(e) = wd.send(pkt, addr) {
         if !wd.is_closed() {
@@ -412,7 +495,7 @@ pub fn safe_send(wd: &WinDivert, pkt: &[u8], addr: &Adres, stats: &Stats) {
 /// [`guard_process_packet`] kararı (ağsız birim testler için).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum GuardAction {
-    /// Yerel veya ayrıştırılamayan paket; aktif modda olduğu gibi gönderilir.
+    /// Yerel, ayrıştırılamayan ya da `tracert` paketi; aktif modda olduğu gibi gönderilir.
     PassUnchanged,
     /// Hedef TTL yazıldı (aktif modda gönderilmeli).
     Modified { orig_ttl: u8, proto: u8, dst: IpAddr, port: Option<u16> },
@@ -437,13 +520,13 @@ pub fn guard_process_packet(
         stats.inc_guard_local_skipped();
         return if watch { GuardAction::WatchSkipped } else { GuardAction::PassUnchanged };
     };
-    if is_local_destination(pkt) {
+    if is_local_destination(pkt) || is_path_probe(pkt, &ip) {
         stats.inc_guard_local_skipped();
         return if watch { GuardAction::WatchSkipped } else { GuardAction::PassUnchanged };
     }
 
     let port = dst_port(pkt, &ip);
-    stats.record_guard(forward, watch, ip.ttl, ip.dst, port);
+    stats.record_guard(forward, watch, ip.ttl);
     if watch {
         GuardAction::WatchObserved { orig_ttl: ip.ttl, proto: ip.proto, dst: ip.dst, port }
     } else {
@@ -453,7 +536,7 @@ pub fn guard_process_packet(
 }
 
 /// TTL'i `ttl` olmayan giden paketleri düzeltir (veya izleme modunda yalnızca kaydeder).
-/// `forward = true`: WSL / sanal makineden aktarılan paketler (Python: `guard_worker`).
+/// `forward = true`: WSL / sanal makineden aktarılan paketler.
 pub fn guard_worker(
     wd: Arc<WinDivert>,
     ttl: u8,
@@ -464,16 +547,21 @@ pub fn guard_worker(
 ) {
     let mut buf = vec![0u8; MAX_PACKET];
     let mut logged: HashSet<(u8, u8, Option<u16>)> = HashSet::new();
+    let mut hatalar = HataSerisi::default();
     let tag = if forward { "AKTARILAN " } else { "" };
 
     while !stop.load(Ordering::Acquire) {
         let (n, addr) = match wd.recv(&mut buf) {
             Ok((0, _)) => break,
-            Ok(r) => r,
+            Ok(r) => {
+                hatalar.sifirla();
+                r
+            }
             Err(e) => {
-                log::error!("Bekçi: {e}");
-                stats.inc_errors();
-                continue;
+                if hatalar.hata("Bekçi", &e, &stats) {
+                    continue;
+                }
+                break;
             }
         };
         let pkt = &mut buf[..n];
@@ -518,7 +606,7 @@ fn log_guard_once(
 
 // ============================================================================ dpi_worker + process_hello
 
-/// `process_hello` ve `dpi_worker` ayarları (Python `args` karşılığı).
+/// `process_hello` ve `dpi_worker` ayarları.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DpiConfig {
     /// Bölme noktaları (`--split`, varsayılan `"1,midsni"`).
@@ -546,7 +634,6 @@ impl Default for DpiConfig {
 }
 
 /// Site testi sırasında geçici olarak bir alan adına atanan strateji geçersiz kılması
-/// (Python: `OVERRIDES`).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum StrategyOverride {
     /// `"none"`: bu alan adına bölme uygulama.
@@ -572,6 +659,9 @@ pub struct HelloOutcome {
 /// Saf ClientHello işleme işlevi: paket + ayarlar + alan adları + isteğe bağlı strateji
 /// deposu ve geçersiz kılmalar girer, gönderilecek paketler ve üstveri çıkar.
 ///
+/// `ipucu`: hedef IP'ye çözülmüş, listedeki ad. SNI bu pakette görünmüyorsa (post-quantum
+/// anahtar payı yüzünden ikinci pakete kaymışsa) siteye özel yöntem onunla bulunur.
+///
 /// Kural: düşük TTL'li sahte paket ASLA üretilmez; tüm parçalar giriş paketinin TTL'ini
 /// korur ve geçerli checksum taşır (`kendidpi_core::packet::split_tcp_packet`).
 pub fn process_hello_detail<S: AsRef<str>>(
@@ -580,6 +670,7 @@ pub fn process_hello_detail<S: AsRef<str>>(
     domains: &[S],
     strategies: Option<&mut StrategyStore>,
     overrides: Option<&StrategyOverrides>,
+    ipucu: Option<&str>,
 ) -> HelloOutcome {
     let passthrough = |is_hello: bool, sni: Option<String>| HelloOutcome {
         packets: vec![pkt.to_vec()],
@@ -604,7 +695,8 @@ pub fn process_hello_detail<S: AsRef<str>>(
 
     let mut split = cfg.split.clone();
     let mut disorder = cfg.disorder;
-    let apply = if let Some(ref sni) = hello.sni {
+    let ad = hello.sni.as_deref().or(ipucu);
+    let apply = if let Some(sni) = ad {
         let key = sni.to_lowercase();
         let key = key.trim_end_matches('.');
         match overrides.and_then(|ov| ov.get(key)) {
@@ -624,7 +716,7 @@ pub fn process_hello_detail<S: AsRef<str>>(
                         }
                     }
                 }
-                matched
+                matched || (hello.sni.is_none() && cfg.split_unknown)
             }
         }
     } else {
@@ -638,7 +730,11 @@ pub fn process_hello_detail<S: AsRef<str>>(
 
     let sni_len = hello.sni.as_deref().map_or(2, |s| s.chars().count());
     let spec: Vec<&str> = split.split(',').collect();
-    let positions = resolve_split_positions(&spec, t.payload_len, hello.sni_offset, sni_len);
+    let mut positions = resolve_split_positions(&spec, t.payload_len, hello.sni_offset, sni_len);
+    if positions.is_empty() && hello.sni_offset.is_none() {
+        // Yöntem yalnız SNI'a göre bölüyor ama SNI bu pakette yok: TLS başlığını böl.
+        positions = resolve_split_positions(&["1"], t.payload_len, None, sni_len);
+    }
     if positions.is_empty() {
         return passthrough(true, hello.sni);
     }
@@ -661,7 +757,7 @@ pub fn process_hello_detail<S: AsRef<str>>(
     }
 }
 
-/// Saf ClientHello bölme işlevi: gönderilecek paket listesini döner (Python: `process_hello`).
+/// Saf ClientHello bölme işlevi: gönderilecek paket listesini döner.
 pub fn process_hello<S: AsRef<str>>(
     pkt: &[u8],
     cfg: &DpiConfig,
@@ -669,29 +765,36 @@ pub fn process_hello<S: AsRef<str>>(
     strategies: Option<&mut StrategyStore>,
     overrides: Option<&StrategyOverrides>,
 ) -> Vec<Vec<u8>> {
-    process_hello_detail(pkt, cfg, domains, strategies, overrides).packets
+    process_hello_detail(pkt, cfg, domains, strategies, overrides, None).packets
 }
 
-/// TLS ClientHello paketlerini engelli alan adları için böler (Python: `dpi_worker`).
+/// TLS ClientHello paketlerini engelli alan adları için böler.
+#[allow(clippy::too_many_arguments)]
 pub fn dpi_worker(
     wd: Arc<WinDivert>,
     cfg: DpiConfig,
     domains: Arc<DomainList>,
     strategies: Arc<Mutex<StrategyStore>>,
     overrides: Arc<Mutex<StrategyOverrides>>,
+    harita: Arc<IpHarita>,
     stop: Arc<AtomicBool>,
     stats: Arc<Stats>,
 ) {
     let mut buf = vec![0u8; MAX_PACKET];
+    let mut hatalar = HataSerisi::default();
 
     while !stop.load(Ordering::Acquire) {
         let (n, addr) = match wd.recv(&mut buf) {
             Ok((0, _)) => break,
-            Ok(r) => r,
+            Ok(r) => {
+                hatalar.sifirla();
+                r
+            }
             Err(e) => {
-                log::error!("DPI: {e}");
-                stats.inc_errors();
-                continue;
+                if hatalar.hata("DPI", &e, &stats) {
+                    continue;
+                }
+                break;
             }
         };
         let pkt = &buf[..n];
@@ -699,7 +802,8 @@ pub fn dpi_worker(
         let outcome = {
             let mut st = strategies.lock().unwrap_or_else(|e| e.into_inner());
             let ov = overrides.lock().unwrap_or_else(|e| e.into_inner());
-            process_hello_detail(pkt, &cfg, &domain_list, Some(&mut st), Some(&ov))
+            let ipucu = parse_ip(pkt).and_then(|ip| harita.listedeki(ip.dst, &domain_list, Instant::now()));
+            process_hello_detail(pkt, &cfg, &domain_list, Some(&mut st), Some(&ov), ipucu.as_deref())
         };
 
         if outcome.is_hello {
@@ -725,36 +829,99 @@ pub fn dpi_worker(
 
 // ============================================================================ quic_worker
 
-/// QUIC (UDP 443) engelleme işçisi.
-///
-/// Not: Python (`kaynak/dpi.py` satır 781-783) `QUIC_FILTER` handle'ını doğrudan
-/// `WINDIVERT_FLAG_DROP` ile açar; bu durumda WinDivert eşleşen paketleri çekirdekte
-/// düşürdüğü için `recv` çağrısı yapılmaz ve yalnızca handle açık tutulur. [`crate::engine::Engine`]
-/// de Python ile birebir aynı şekilde `FLAG_DROP` kullanır.
-///
-/// Bu işlev, `FLAG_DROP` olmadan açılmış bir handle'da paketleri kullanıcı alanında okuyup
-/// düşürmek (enjekte etmeden bırakmak) istenirse kullanılabilir; `recv` 0 bayt döndüğünde
-/// veya `stop` ayarlandığında çıkar.
-pub fn quic_worker(wd: Arc<WinDivert>, stop: Arc<AtomicBool>, stats: Arc<Stats>) {
+/// QUIC (UDP 443) engelinin kapsamı.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum QuicModu {
+    /// Listedeki siteler ve hangi siteye ait olduğu bilinmeyen adresler (varsayılan)
+    #[default]
+    Liste,
+    /// UDP 443'ün tamamı
+    Hepsi,
+    Kapali,
+}
+
+impl QuicModu {
+    pub fn coz(s: &str) -> Option<Self> {
+        match s {
+            "liste" => Some(Self::Liste),
+            "hepsi" => Some(Self::Hepsi),
+            "kapali" => Some(Self::Kapali),
+            _ => None,
+        }
+    }
+
+    pub fn ad(self) -> &'static str {
+        match self {
+            Self::Liste => "liste",
+            Self::Hepsi => "hepsi",
+            Self::Kapali => "kapali",
+        }
+    }
+}
+
+/// Yeni QUIC bağlantısı engellensin mi? `adlar`: hedef IP'ye çözülmüş adlar. Bilinmiyorsa
+/// (tarayıcı kendi DoH'unu kullanıyorsa) engellenir: tarayıcı TCP'ye düşer, bölme orada çalışır.
+pub fn quic_engelle<S: AsRef<str>>(adlar: &[String], domains: &[S], all_domains: bool) -> bool {
+    all_domains || adlar.is_empty() || adlar.iter().any(|a| domain_matches(a, domains))
+}
+
+/// `QuicModu::Liste` işçisi: yalnız bağlantı açan (Initial) QUIC paketlerini görür, geçmesi
+/// gerekenleri geri gönderir. `Hepsi` modunda işçi yoktur, WinDivert çekirdekte düşürür.
+pub fn quic_worker(
+    wd: Arc<WinDivert>,
+    domains: Arc<DomainList>,
+    all_domains: bool,
+    harita: Arc<IpHarita>,
+    stop: Arc<AtomicBool>,
+    stats: Arc<Stats>,
+) {
     let mut buf = vec![0u8; MAX_PACKET];
+    let mut hatalar = HataSerisi::default();
     while !stop.load(Ordering::Acquire) {
-        match wd.recv(&mut buf) {
+        let (n, addr) = match wd.recv(&mut buf) {
             Ok((0, _)) => break,
-            Ok(_) => {
-                // Paket yeniden enjekte edilmeden düşürülür.
+            Ok(r) => {
+                hatalar.sifirla();
+                r
             }
             Err(e) => {
-                if wd.is_closed() {
-                    break;
+                if hatalar.hata("QUIC", &e, &stats) {
+                    continue;
                 }
-                log::error!("QUIC: {e}");
-                stats.inc_errors();
+                break;
             }
+        };
+        let pkt = &buf[..n];
+        let engel = parse_ip(pkt)
+            .is_some_and(|ip| quic_engelle(&harita.adlar(ip.dst, Instant::now()), &domains.get(), all_domains));
+        if engel {
+            stats.quic_blocked.fetch_add(1, Ordering::Relaxed);
+        } else {
+            safe_send(&wd, pkt, &addr, &stats);
         }
     }
 }
 
 // ============================================================================ dns_worker
+
+/// Hangi sorgular DoH'a gider, DoH çalışmazsa ne olur.
+#[derive(Debug, Clone, Default)]
+pub struct DnsPolitika {
+    /// DoH'a gönderilmeyecek alan adları (alt alan adlarıyla)
+    pub istisna: Vec<String>,
+    /// DoH çalışmıyorsa sorguyu şifresiz gönder; `false` ise SERVFAIL döner
+    pub yedek: bool,
+}
+
+/// Sorgu dokunulmadan geçirilsin mi: VPN arayüzünden çıkıyorsa (VPN'in kendi DNS'i) ya da ad
+/// yalnız yerel ağda anlamlıysa. Python sürümü hepsini DoH'a gönderip iç adları bozuyordu.
+pub fn dns_gecir(sorgu: &[u8], if_idx: u32, politika: &DnsPolitika, ag: &AgDurumu) -> bool {
+    if ag.vpn_arayuzleri.contains(&if_idx) {
+        return true;
+    }
+    let Some(ad) = dns::question_name(sorgu) else { return false };
+    dns::is_local_name(&ad, &ag.dns_ekleri) || dns::is_local_name(&ad, &politika.istisna)
+}
 
 /// [`process_dns_packet`] sonucu.
 #[derive(Debug)]
@@ -766,7 +933,8 @@ pub enum DnsOutcome {
 }
 
 /// Tek bir UDP 53 paketini DoH çözücüyle yanıtlar (ağsız birim testler için saf yardımcı).
-pub fn process_dns_packet<T: Tasiyici>(pkt: &[u8], resolver: &DohResolver<T>) -> DnsOutcome {
+/// `yedek`: düz DNS'e izin var mı?
+pub fn process_dns_packet<T: Tasiyici>(pkt: &[u8], resolver: &DohResolver<T>, yedek: bool) -> DnsOutcome {
     let Some(u) = parse_udp(pkt) else {
         return DnsOutcome::Passthrough { failed: false, error: None };
     };
@@ -777,6 +945,11 @@ pub fn process_dns_packet<T: Tasiyici>(pkt: &[u8], resolver: &DohResolver<T>) ->
         Ok(r) => r,
         Err(e) => return DnsOutcome::Passthrough { failed: true, error: Some(e) },
     };
+    // Ad internette yok ama soru yerel bir DNS sunucusuna sorulmuş (ofis, modem): o biliyor
+    // olabilir, asıl sunucusuna gitsin. Düz DNS'e izin yoksa gitmez: modem adı operatöre sorardı.
+    if yedek && dns::is_nxdomain(&resp) && is_local_destination(pkt) {
+        return DnsOutcome::Passthrough { failed: false, error: None };
+    }
     match build_udp_reply(pkt, &resp) {
         Some(packet) => DnsOutcome::Reply { packet, cached },
         None => DnsOutcome::Passthrough { failed: false, error: None },
@@ -823,7 +996,6 @@ impl DnsQueue {
     }
 
     /// Bekleyen işleri iptal eder ve tüm havuz iş parçacıklarını uyandırıp çıkarır
-    /// (Python: `pool.shutdown(wait=False, cancel_futures=True)`).
     fn close_and_cancel(&self) {
         let mut guard = self.state.lock().unwrap_or_else(|e| e.into_inner());
         guard.0.clear();
@@ -833,15 +1005,17 @@ impl DnsQueue {
 }
 
 /// UDP 53 sorgularını yakalar, DoH ile çözer ve `core::packet::build_udp_reply` ile gelen
-/// yanıt olarak enjekte eder (Python: `dns_worker`, satır 493-536).
+/// yanıt olarak enjekte eder.
 pub fn dns_worker<T: Tasiyici + 'static>(
     wd: Arc<WinDivert>,
     resolver: Arc<DohResolver<T>>,
+    politika: DnsPolitika,
+    harita: Arc<IpHarita>,
     stop: Arc<AtomicBool>,
     stats: Arc<Stats>,
 ) {
     let queue = Arc::new(DnsQueue::new());
-    let warned = Arc::new(AtomicBool::new(false));
+    let yedek = politika.yedek;
     let mut workers = Vec::with_capacity(DOH_POOL_WORKERS);
 
     for i in 0..DOH_POOL_WORKERS {
@@ -850,33 +1024,55 @@ pub fn dns_worker<T: Tasiyici + 'static>(
         let res_c = Arc::clone(&resolver);
         let stop_c = Arc::clone(&stop);
         let stats_c = Arc::clone(&stats);
-        let warned_c = Arc::clone(&warned);
+        let harita_c = Arc::clone(&harita);
         let builder = thread::Builder::new().name(format!("doh-{i}"));
         if let Ok(handle) = builder.spawn(move || {
             while let Some(job) = q.pop() {
                 if stop_c.load(Ordering::Acquire) || wd_c.is_closed() {
                     break;
                 }
-                match process_dns_packet(&job.pkt, &res_c) {
+                match process_dns_packet(&job.pkt, &res_c, yedek) {
                     DnsOutcome::Reply { packet, cached } => {
                         if stop_c.load(Ordering::Acquire) || wd_c.is_closed() {
                             break;
                         }
                         stats_c.record_dns_answered(cached);
+                        if !cached && stats_c.doh_down.swap(false, Ordering::AcqRel) {
+                            log::info!("Şifreli DNS yeniden çalışıyor.");
+                        }
+                        if let Some(u) = parse_udp(&packet) {
+                            if let Some(ad) = dns::question_name(&u.payload) {
+                                harita_c.ekle(&ad, &dns::parse_dns_addresses(&u.payload), Instant::now());
+                            }
+                        }
                         let inbound = job.addr.gelen_yap();
                         safe_send(&wd_c, &packet, &inbound, &stats_c);
                     }
                     DnsOutcome::Passthrough { failed, error } => {
                         if failed {
                             stats_c.record_dns_failed();
-                            if !warned_c.swap(true, Ordering::AcqRel) {
-                                let msg = error
-                                    .map(|e| e.to_string())
-                                    .unwrap_or_else(|| "bilinmeyen hata".to_string());
+                            if !stats_c.doh_down.swap(true, Ordering::AcqRel) {
+                                let msg = error.map_or_else(|| "bilinmeyen hata".to_string(), |e| e.to_string());
                                 log::warn!(
-                                    "DoH çözümleme başarısız ({msg}). Sorgu olduğu gibi gönderiliyor."
+                                    "Şifreli DNS çalışmıyor ({msg}). {}",
+                                    if yedek {
+                                        "Sorgular ŞİFRESİZ gönderiliyor; düzelince kendiliğinden döner."
+                                    } else {
+                                        "Düz DNS'e izin verilmediği için adlar çözülmeyecek."
+                                    }
                                 );
                             }
+                            if !yedek {
+                                let red = parse_udp(&job.pkt)
+                                    .and_then(|u| dns::servfail(&u.payload))
+                                    .and_then(|r| build_udp_reply(&job.pkt, &r));
+                                if let Some(p) = red {
+                                    safe_send(&wd_c, &p, &job.addr.gelen_yap(), &stats_c);
+                                }
+                                continue;
+                            }
+                        } else {
+                            stats_c.dns_local.fetch_add(1, Ordering::Relaxed);
                         }
                         if !stop_c.load(Ordering::Acquire) && !wd_c.is_closed() {
                             safe_send(&wd_c, &job.pkt, &job.addr, &stats_c);
@@ -888,27 +1084,54 @@ pub fn dns_worker<T: Tasiyici + 'static>(
             workers.push(handle);
         }
     }
+    if workers.is_empty() {
+        log::error!("DNS işçileri başlatılamadı.");
+        return; // motor bunu görüp yeniden başlatır
+    }
 
     let mut buf = vec![0u8; MAX_PACKET];
+    let mut hatalar = HataSerisi::default();
+    let mut ag = AgDurumu::oku();
+    let mut ag_zamani = Instant::now();
     while !stop.load(Ordering::Acquire) {
         let (n, addr) = match wd.recv(&mut buf) {
             Ok((0, _)) => break,
-            Ok(r) => r,
+            Ok(r) => {
+                hatalar.sifirla();
+                r
+            }
             Err(e) => {
-                log::error!("DNS: {e}");
-                stats.inc_errors();
-                continue;
+                if hatalar.hata("DNS", &e, &stats) {
+                    continue;
+                }
+                break;
             }
         };
         let pkt = &buf[..n];
-        let valid_dns = parse_udp(pkt).is_some_and(|u| u.payload.len() >= 12);
-        if !valid_dns {
+        // DNS sorgusu olmayan (ör. 53 numaralı portu kullanan VPN) olduğu gibi geçer
+        let Some(u) = parse_udp(pkt).filter(|u| dns::sorgu_mu(&u.payload)) else {
+            safe_send(&wd, pkt, &addr, &stats);
+            continue;
+        };
+        if ag_zamani.elapsed() >= AG_YENILE {
+            ag = AgDurumu::oku();
+            ag_zamani = Instant::now();
+        }
+        if dns_gecir(&u.payload, addr.if_idx(), &politika, &ag) {
+            stats.dns_local.fetch_add(1, Ordering::Relaxed);
             safe_send(&wd, pkt, &addr, &stats);
             continue;
         }
         if let Err(job) = queue.push(DnsJob { pkt: pkt.to_vec(), addr }) {
-            // Kuyruk dolu ya da kapandı: sorguyu düşürme, olduğu gibi gönder.
-            safe_send(&wd, &job.pkt, &job.addr, &stats);
+            // Kuyruk dolu ya da kapandı: düz DNS'e izin varsa olduğu gibi gönder, yoksa düşür
+            // (uygulama az sonra yeniden sorar).
+            if politika.yedek {
+                safe_send(&wd, &job.pkt, &job.addr, &stats);
+            }
+        }
+        if !stop.load(Ordering::Acquire) && workers.iter().any(|w| w.is_finished()) {
+            log::error!("DNS işçilerinden biri beklenmedik şekilde durdu.");
+            break; // motor bunu görüp yeniden başlatır
         }
     }
 

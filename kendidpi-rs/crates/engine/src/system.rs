@@ -1,6 +1,6 @@
-//! Windows sistem yardımcıları (Python: `kaynak/dpi.py` satır 560-595, 690-705, 920-928, 1439-1445).
+//! Windows sistem yardımcıları.
 //!
-//! - [`is_admin`]: `shell32!IsUserAnAdmin`
+//! - `is_admin`: `shell32!IsUserAnAdmin`
 //! - [`parse_hop_limit`] + [`system_hop_limits`] / [`set_system_hop_limits`]: `netsh` ile
 //!   IPv4/IPv6 varsayılan hop limit okuma ve yazma.
 //! - [`single_instance`] / [`acquire_named_mutex`]: `Global\KendiDPI` adlı Windows mutex'i.
@@ -12,43 +12,62 @@
 //!   Türkçe Windows `netsh` çıktısını (`Varsayılan Atlama Sınırı : N atlama`) da ayrıştırır.
 //! - [`single_instance`] bir RAII [`InstanceGuard`] döner; süreç çıkarken (veya nesne
 //!   bırakıldığında) mutex tanıtıcısı `CloseHandle` ile düzgünce kapatılır.
-//! - `system_hop_limits` Aşama 2'de doğrudan `netsh` yolunu kullanır (Aşama 3'te `winnet.rs`
-//!   eklenince önce `GetIpStatisticsEx` denenebilir).
+//! - `system_hop_limits` önce Windows API'sini dener, olmazsa `netsh`.
+//! - Sistem araçları tam yoluyla ve pencere açmadan çalıştırılır ([`sistem_komutu`]).
 
 use kendidpi_core::hotspot::HopLimits;
 use std::io::{self, Read, Write};
 use std::net::{Ipv4Addr, SocketAddr, TcpStream, ToSocketAddrs};
+use std::os::windows::process::CommandExt;
+use std::path::PathBuf;
 use std::process::Command;
 use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-/// İkinci örneği engellemek için kullanılan Windows adlı mutex adı (Python: `"Global\\KendiDPI"`).
+/// İkinci örneği engellemek için kullanılan Windows adlı mutex adı.
 pub const MUTEX_NAME: &str = "Global\\KendiDPI";
 
 // ============================================================================ yönetici kontrolü
 
-/// Mevcut süreç yönetici yetkisiyle mi çalışıyor? (Python: `is_admin`, satır 560-564).
-#[cfg(windows)]
+/// Mevcut süreç yönetici yetkisiyle mi çalışıyor?.
 pub fn is_admin() -> bool {
     // SAFETY: `IsUserAnAdmin` parametre almaz ve işlem belirtecinin yönetici grubunda
     // olup olmadığını `BOOL` olarak döndürür.
     unsafe { windows_sys::Win32::UI::Shell::IsUserAnAdmin() != 0 }
 }
 
-#[cfg(not(windows))]
-pub fn is_admin() -> bool {
-    false
-}
 
 // ============================================================================ netsh hop limits
 
+/// `C:\Windows\System32`. Ortam değişkeninden değil API'den okunur: program yönetici olarak
+/// çalışır, PATH'e ya da SystemRoot'a konmuş sahte bir `netsh.exe` çalıştırılmamalı.
+pub fn system32() -> PathBuf {
+    let mut buf = [0u16; 260];
+    // SAFETY: tampon boyutu doğru veriliyor.
+    let n = unsafe {
+        windows_sys::Win32::System::SystemInformation::GetSystemDirectoryW(buf.as_mut_ptr(), buf.len() as u32)
+    } as usize;
+    if n == 0 || n >= buf.len() {
+        return PathBuf::from(r"C:\Windows\System32");
+    }
+    PathBuf::from(String::from_utf16_lossy(&buf[..n]))
+}
+
+/// System32'deki bir aracı pencere açmadan çalıştıracak komut (ör. `netsh.exe`).
+pub fn sistem_komutu(exe: &str) -> Command {
+    let mut c = Command::new(system32().join(exe));
+    c.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    c
+}
+
 /// `netsh int <ipv4|ipv6> show global` çıktısından varsayılan hop limit / TTL değerini
-/// okuyan saf ayrıştırıcı (Python: `system_hop_limits`, satır 583-585).
+/// okuyan saf ayrıştırıcı.
 ///
 /// Önce Python'daki iki İngilizce kalıbı dener:
 /// 1. `Default Hop Limit\s*:\s*(\d+)`
 /// 2. `(\d+)\s*hops`
+///
 /// Bunlar eşleşmezse Türkçe Windows çıktısı için `Atlama ... : (\d+)` ve `(\d+)\s*atlama`
 /// kalıplarını dener.
 pub fn parse_hop_limit(output: &str) -> Option<u32> {
@@ -122,7 +141,7 @@ fn leading_u32(s: &str) -> Option<u32> {
 }
 
 fn read_netsh_hop_limit(family: &str) -> Option<u32> {
-    let out = Command::new("netsh")
+    let out = sistem_komutu("netsh.exe")
         .args(["int", family, "show", "global"])
         .output()
         .ok()?;
@@ -130,12 +149,12 @@ fn read_netsh_hop_limit(family: &str) -> Option<u32> {
     parse_hop_limit(&text)
 }
 
-/// Sistemin IPv4 ve IPv6 varsayılan TTL / hop limit değerlerini `netsh` ile okur
-/// (Python: `system_hop_limits`, satır 567-588).
+/// Sistemin IPv4 ve IPv6 varsayılan TTL / hop limit değerleri.
 pub fn system_hop_limits() -> HopLimits {
+    let h = crate::winnet::hop_limits();
     HopLimits {
-        ipv4: read_netsh_hop_limit("ipv4"),
-        ipv6: read_netsh_hop_limit("ipv6"),
+        ipv4: h.ipv4.or_else(|| read_netsh_hop_limit("ipv4")),
+        ipv6: h.ipv6.or_else(|| read_netsh_hop_limit("ipv6")),
     }
 }
 
@@ -144,14 +163,16 @@ pub fn system_hop_limits() -> HopLimits {
 /// Yönetici yetkisi gerektirir.
 pub fn set_system_hop_limit_family(family: &str, ttl: u8) -> io::Result<()> {
     let arg = format!("defaultcurhoplimit={ttl}");
-    let _ = Command::new("netsh")
-        .args(["int", family, "set", "glob", &arg])
-        .output()?;
-    Ok(())
+    let out = sistem_komutu("netsh.exe").args(["int", family, "set", "glob", &arg]).output()?;
+    if out.status.success() {
+        return Ok(());
+    }
+    let m = kendidpi_core::metin::coz(&out.stdout);
+    Err(io::Error::other(format!("netsh {family}: {}", m.trim())))
 }
 
 /// Hem IPv4 hem IPv6 için sistem varsayılan TTL / hop limitini `netsh` ile ayarlar
-/// (Python: `set_system_hop_limits`, satır 591-594). Yönetici yetkisi gerektirir.
+/// . Yönetici yetkisi gerektirir.
 pub fn set_system_hop_limits(ttl: u8) -> io::Result<()> {
     let mut first_err: Option<io::Error> = None;
     for fam in ["ipv4", "ipv6"] {
@@ -211,7 +232,6 @@ impl Drop for InstanceGuard {
 /// Verilen adla Windows mutex'i oluşturur. Aynı adda bir mutex zaten varsa `None` döner.
 ///
 /// Testlerde yönetici izni gerektirmeyen `"Local\\..."` adlarıyla doğrudan test edilebilir.
-#[cfg(windows)]
 pub fn acquire_named_mutex(name: &str) -> Option<InstanceGuard> {
     use std::ffi::OsStr;
     use std::os::windows::ffi::OsStrExt;
@@ -241,13 +261,9 @@ pub fn acquire_named_mutex(name: &str) -> Option<InstanceGuard> {
     Some(InstanceGuard { handle })
 }
 
-#[cfg(not(windows))]
-pub fn acquire_named_mutex(_name: &str) -> Option<InstanceGuard> {
-    Some(InstanceGuard {})
-}
 
 /// Aynı anda iki KendiDPI çalışmasını engeller (`Global\KendiDPI` mutex'i).
-/// Zaten çalışan başka bir örnek varsa `None` döner (Python: `single_instance`, satır 693-704).
+/// Zaten çalışan başka bir örnek varsa `None` döner.
 pub fn single_instance() -> Option<InstanceGuard> {
     acquire_named_mutex(MUTEX_NAME)
 }
@@ -273,6 +289,11 @@ mod ctrl_c {
                     flag.store(true, Ordering::Release);
                 }
             }
+            if ctrl_type == CTRL_CLOSE_EVENT {
+                // Bu işlev dönünce Windows süreci hemen öldürür: ana döngünün motoru
+                // kapatmasına süre tanı (süreç normal biterse bu bekleme de biter).
+                std::thread::sleep(std::time::Duration::from_millis(4500));
+            }
             return 1; // TRUE: olay yakalandı, ana döngü düzgünce kapatacak
         }
         0
@@ -294,18 +315,12 @@ mod ctrl_c {
 
 /// Windows konsolunda Ctrl+C / Ctrl+Break / pencere kapatma olaylarını yakalar ve
 /// `stop` bayrağını `true` yapar (`SetConsoleCtrlHandler`).
-#[cfg(windows)]
 pub fn install_ctrl_handler(stop: Arc<AtomicBool>) -> io::Result<()> {
     ctrl_c::install(stop)
 }
 
-#[cfg(not(windows))]
-pub fn install_ctrl_handler(_stop: Arc<AtomicBool>) -> io::Result<()> {
-    Ok(())
-}
 
 /// Windows konsol çıktısını UTF-8 (CP 65001) yapar (Türkçe karakterler için).
-#[cfg(windows)]
 pub fn setup_utf8_console() {
     // SAFETY: `SetConsoleOutputCP(65001)` yalnızca bu sürecin konsol çıktı kod sayfasını ayarlar.
     unsafe {
@@ -313,11 +328,25 @@ pub fn setup_utf8_console() {
     }
 }
 
-#[cfg(not(windows))]
-pub fn setup_utf8_console() {}
 
-/// `--hidden` verildiğinde konsol penceresini gizler (Python: satır 1439-1445).
-#[cfg(windows)]
+/// Pencereli exe komut satırında kullanılınca konsola bağlanır. Kendisi yeni bir konsol
+/// açtıysa `true` döner: iş bitince pencere hemen kapanmasın diye çağıran Enter beklemeli.
+pub fn konsol_ac() -> bool {
+    use windows_sys::Win32::Storage::FileSystem::{GetFileType, FILE_TYPE_UNKNOWN};
+    use windows_sys::Win32::System::Console::{AllocConsole, AttachConsole, GetStdHandle, ATTACH_PARENT_PROCESS, STD_OUTPUT_HANDLE};
+    // SAFETY: basit konsol çağrıları.
+    let yeni = unsafe {
+        if GetFileType(GetStdHandle(STD_OUTPUT_HANDLE)) != FILE_TYPE_UNKNOWN {
+            false // yönlendirilmiş çıktı ya da var olan konsol
+        } else {
+            AttachConsole(ATTACH_PARENT_PROCESS) == 0 && AllocConsole() != 0
+        }
+    };
+    setup_utf8_console();
+    yeni
+}
+
+/// `--hidden` verildiğinde konsol penceresini gizler.
 pub fn hide_console_window() {
     use windows_sys::Win32::System::Console::GetConsoleWindow;
     use windows_sys::Win32::UI::WindowsAndMessaging::{ShowWindow, SW_HIDE};
@@ -332,11 +361,8 @@ pub fn hide_console_window() {
     }
 }
 
-#[cfg(not(windows))]
-pub fn hide_console_window() {}
 
 /// Yerel tarih ve saati `(yıl, ay, gün, saat, dakika, saniye)` olarak döner.
-#[cfg(windows)]
 pub fn local_datetime_parts() -> (i32, u32, u32, u32, u32, u32) {
     use windows_sys::Win32::Foundation::SYSTEMTIME;
     use windows_sys::Win32::System::SystemInformation::GetLocalTime;
@@ -365,15 +391,11 @@ pub fn local_datetime_parts() -> (i32, u32, u32, u32, u32, u32) {
     )
 }
 
-#[cfg(not(windows))]
-pub fn local_datetime_parts() -> (i32, u32, u32, u32, u32, u32) {
-    (1970, 1, 1, 0, 0, 0)
-}
 
 // ============================================================================ selftest yardımcıları
 
 /// Belirtilen sunucuya (veya doğrudan IP'ye, `host` SNI ile) TLS 443 üzerinden `HEAD /`
-/// gönderip ilk yanıt satırını ve geçen süreyi döner (Python: `_tls_test`, satır 920-927).
+/// gönderip ilk yanıt satırını ve geçen süreyi döner.
 pub fn tls_head_check(
     host: &str,
     ip: Option<Ipv4Addr>,
@@ -401,8 +423,12 @@ pub fn tls_head_check(
     Ok((first, t0.elapsed()))
 }
 
-/// `tasklist` çıktısını küçük harf metin olarak döner (`selftest` çakışma kontrolü).
-pub fn running_tasklist_lower() -> io::Result<String> {
-    let out = Command::new("tasklist").output()?;
-    Ok(String::from_utf8_lossy(&out.stdout).to_ascii_lowercase())
+/// Birlikte çalışınca sorun çıkaran programlardan açık olanlar: (exe, açıklama).
+pub fn cakisan_programlar() -> Vec<(&'static str, &'static str)> {
+    const LISTE: [(&str, &str); 2] = [
+        ("goodbyedpi.exe", "GoodbyeDPI açık: düşük TTL'li sahte paket gönderebilir, birlikte KULLANMA."),
+        ("winws.exe", "zapret (winws) açık: çakışabilir."),
+    ];
+    let acik = crate::winnet::surecler().unwrap_or_default();
+    LISTE.into_iter().filter(|(exe, _)| acik.iter().any(|(_, ad)| ad == exe)).collect()
 }

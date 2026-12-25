@@ -1,4 +1,4 @@
-//! Ağ bilgisinin yorumlanması (Python: `ag.py`'nin saf kısmı): hotspot tahmini, USB tethering,
+//! Ağ bilgisinin yorumlanması: hotspot tahmini, USB tethering,
 //! TTL sapma alarmı, bayt sayacı. Windows API okumaları engine'dedir.
 
 use std::net::Ipv4Addr;
@@ -144,7 +144,7 @@ pub struct HopLimits {
 /// Sistem TTL'i hedefte mi? IPv4 okunamadıysa `None` (bilinmiyor); IPv6 yoksa IPv4'e bakılır.
 pub fn ttl_state(hops: HopLimits, ttl: u32) -> Option<bool> {
     let v4 = hops.ipv4?;
-    Some(v4 == ttl && hops.ipv6.map_or(true, |v6| v6 == ttl))
+    Some(v4 == ttl && hops.ipv6.is_none_or(|v6| v6 == ttl))
 }
 
 /// Doğruyken bozulduysa `true`. İlk okuma ya da okunamayan ölçüm alarm üretmez.

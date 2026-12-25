@@ -1,0 +1,13 @@
+[package]
+name = "kendidpi-yayin"
+description = "Derleme, imzalama ve yayınlama aracı (kullanıcıya dağıtılmaz)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+kendidpi-core.workspace = true
+getrandom = "0.4"
+serde_json = "1"

@@ -1,4 +1,4 @@
-//! ayarlar.json (Python: `ayarlar.Settings`). Biçim aynı: Python sürümü bu dosyayı okuyabilir,
+//! ayarlar.json. Biçim aynı: Python sürümü bu dosyayı okuyabilir,
 //! bu da Python'un yazdığını.
 //!
 //! Python'dan bilinçli fark: bilinmeyen anahtarlar silinmez, olduğu gibi geri yazılır. Böylece
@@ -25,8 +25,25 @@ pub fn defaults() -> Vec<(&'static str, Value)> {
         ("update_skip", json!("")),           // "bu sürümü atla" denen sürüm
         ("update_snooze", json!(0.0)),        // "sonra" denince bu zamana kadar sorma (unix sn)
         ("izleyici", json!(true)),            // bağlantı izleyici (ping kaydı, loglar/)
+        // --- 2.0 ile gelenler
+        ("dns", json!(true)),                 // UDP 53 sorgularını DoH ile çöz
+        ("dns_yedek", json!(true)),           // DoH çalışmazsa düz DNS'e izin ver
+        ("doh", json!("")),                   // DoH sunucuları (virgülle); boş = varsayılan
+        ("dns_istisna", json!([])),           // DoH'a gönderilmeyecek alan adları
+        ("quic", json!("liste")),             // liste | hepsi | kapali
+        ("forward_ttl", json!(0)),            // WSL / sanal makine TTL'i; 0 = hedef TTL
+        ("wsl_dpi", json!(false)),            // WSL / sanal makine bağlantılarını da böl
+        ("split", json!("1,midsni")),
+        ("disorder", json!(false)),
+        ("all_domains", json!(false)),
+        ("izleyici_hotspot", json!(true)),    // hotspot'tayken de ping at
+        ("izleyici_mb", json!(100)),          // ping kayıtlarının toplam boyut sınırı
     ]
 }
+
+/// 1.3'ün bildiği ayar sayısı. Sonrakiler dosyaya yalnız varsayılandan farklıysa yazılır:
+/// dosya sade kalır, ileride değişen bir varsayılan eski kurulumlara da ulaşır.
+const ESKI_AYARLAR: usize = 11;
 
 /// Python'daki `type(v) is type(DEFAULTS[k])`: bool ile sayı, tam sayı ile ondalık ayrı türdür.
 fn same_type(a: &Value, b: &Value) -> bool {
@@ -78,6 +95,14 @@ impl Settings {
         self.get(k).as_bool().unwrap_or(false)
     }
 
+    pub fn str(&self, k: &str) -> &str {
+        self.get(k).as_str().unwrap_or("")
+    }
+
+    pub fn int(&self, k: &str) -> i64 {
+        self.get(k).as_i64().unwrap_or(0)
+    }
+
     pub fn strings(&self, k: &str) -> Vec<String> {
         self.get(k).as_array().map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default()
     }
@@ -92,7 +117,11 @@ impl Settings {
     pub fn save(&self) -> io::Result<()> {
         let mut out = String::from("{");
         let mut first = true;
-        let known = defaults().into_iter().map(|(k, _)| (k.to_string(), &self.data[k]));
+        let known = defaults()
+            .into_iter()
+            .enumerate()
+            .filter(|(i, (k, d))| *i < ESKI_AYARLAR || self.data[*k] != *d)
+            .map(|(_, (k, _))| (k.to_string(), &self.data[k]));
         for (k, v) in known.chain(self.extra.iter().map(|(k, v)| (k.clone(), v))) {
             out.push_str(if first { "\n " } else { ",\n " });
             first = false;

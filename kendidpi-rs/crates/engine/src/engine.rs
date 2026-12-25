@@ -1,27 +1,29 @@
-//! DPI motoru, WinDivert filtreleri ve öncelikleri (Python: `kaynak/dpi.py` satır 657-684, 707-858).
+//! DPI motoru, WinDivert filtreleri ve öncelikleri.
 //!
 //! Filtre metinleri ve öncelik sabitleri Python sürümüyle bayt bayt aynıdır.
 //!
-//! Python'dan bilinçli farklar:
-//! - Sistem TTL'i Python'daki gibi varsayılan olarak `stop()` sonrası da hedefte kalır: motor
-//!   dursa bile hotspot gizli kalsın (Ayarlayıcı da kalıcı ayarlar). İstenirse
-//!   `restore_ttl_on_stop` ile `start()`'ın değiştirdiği değer geri alınabilir.
-//! - Aşama 2'de `core::monitor::Izleyici` isteğe bağlı olarak motora bağlanır ve `stop()`
-//!   sırasında kapatılır; arka plan `IcmpSendEcho` ping döngüsü Aşama 3'te eklenecektir.
-//! - İşçi thread'leri kapanırken `WinDivert::shutdown()` tüm handle'ları uyandırır ve
-//!   `thread::JoinHandle::join()` ile bitmeleri beklenir; `WinDivertClose` yalnızca tüm
-//!   `Arc<WinDivert>` referansları düştüğünde çalışır (use-after-close yarışı olmaz).
+//! Python sürümünden (v1.3) farklar:
+//! - İşçilerden biri durursa [`Engine::denetle`] motoru yeniden başlatır; olmuyorsa kapatır.
+//!   Python'da pencere "çalışıyor" göstermeye devam ediyor, yakalanan paketler kayboluyordu.
+//! - QUIC engeli varsayılan olarak yalnız listedeki sitelere uygulanır ([`QuicModu`]).
+//! - İstenirse WSL / sanal makine bağlantılarındaki ClientHello'lar da bölünür (`wsl_dpi`).
+//! - Başlatma hiçbir hatada çökmez; neden [`Engine::son_hata`] ile okunur.
+//! - Sistem TTL'i Python'daki gibi `stop()` sonrası da hedefte kalır: motor dursa bile hotspot
+//!   gizli kalsın. İstenirse `restore_ttl_on_stop` ile geri alınır.
+//! - Kapanırken `WinDivert::shutdown()` tüm handle'ları uyandırır ve işçiler beklenir;
+//!   `WinDivertClose` yalnızca tüm `Arc<WinDivert>` referansları düşünce çalışır.
 
 use crate::doh::{DohResolver, VARSAYILAN_SUNUCULAR};
+use crate::izleyici::IzleyiciDongusu;
 use crate::system;
 use crate::windivert::{
     WinDivert, FLAG_DROP, FLAG_SNIFF, LAYER_NETWORK, LAYER_NETWORK_FORWARD,
 };
 use crate::workers::{
-    dns_worker, dpi_worker, guard_worker, DomainList, DpiConfig, Stats, StrategyOverrides,
+    dns_worker, dpi_worker, guard_worker, quic_worker, DnsPolitika, DomainList, DpiConfig, IpHarita, QuicModu, Stats,
+    StrategyOverrides,
 };
 use kendidpi_core::hotspot::HopLimits;
-use kendidpi_core::monitor::{Izleyici, KAPANIS_NOTU};
 use kendidpi_core::settings::Settings;
 use kendidpi_core::strategy::StrategyStore;
 use kendidpi_core::DEFAULT_TTL;
@@ -30,42 +32,52 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread::{self, JoinHandle};
+use std::time::{Duration, Instant};
 
 // ============================================================================ filtreler ve öncelikler
 
-/// Yerel makineden çıkıp TTL'i `ttl` olmayan paketlerin filtresi (Python: `guard_filter`).
+/// Yerel makineden çıkıp TTL'i `ttl` olmayan paketlerin filtresi.
 pub fn guard_filter(ttl: u8) -> String {
     format!(
         "outbound and !loopback and ((ip and ip.TTL != {ttl}) or (ipv6 and ipv6.HopLimit != {ttl}))"
     )
 }
 
-/// WSL / sanal makine aktarma katmanı filtresi (Python: `forward_guard_filter`).
+/// WSL / sanal makine aktarma katmanı filtresi.
 /// Aktarma katmanında `"outbound"` alanı yoktur.
 pub fn forward_guard_filter(ttl: u8) -> String {
     format!("(ip and ip.TTL != {ttl}) or (ipv6 and ipv6.HopLimit != {ttl})")
 }
 
-/// Yalnızca TLS ClientHello paketlerini yakalayan hızlı DPI filtresi (Python: `DPI_FILTER_FAST`).
+/// Yalnızca TLS ClientHello paketlerini yakalayan hızlı DPI filtresi.
 pub const DPI_FILTER_FAST: &str = "outbound and !loopback and tcp.DstPort == 443 and \
 tcp.PayloadLength > 5 and tcp.Payload[0] == 0x16 and \
 tcp.Payload[1] == 0x03 and tcp.Payload[5] == 0x01";
 
-/// Hızlı filtre desteklenmezse düşülen güvenli DPI filtresi (Python: `DPI_FILTER_SAFE`).
+/// Hızlı filtre desteklenmezse düşülen güvenli DPI filtresi.
 pub const DPI_FILTER_SAFE: &str =
     "outbound and !loopback and tcp.DstPort == 443 and tcp.PayloadLength > 5";
 
-/// QUIC (UDP 443) engelleme filtresi (Python: `QUIC_FILTER`).
+/// QUIC (UDP 443) engelleme filtresi.
 pub const QUIC_FILTER: &str = "outbound and !loopback and udp.DstPort == 443";
 
-/// Düz DNS (UDP 53) yakalama filtresi (Python: `DNS_FILTER`).
+/// Yalnız bağlantı AÇAN QUIC paketleri (uzun başlık, en az 1200 bayt: RFC 9000 §14.1).
+/// Açık bağlantıların veri paketleri ve UDP 443 kullanan WireGuard / OpenVPN eşleşmez.
+pub const QUIC_FILTER_ILK: &str = "outbound and !loopback and udp.DstPort == 443 and \
+udp.PayloadLength >= 1200 and udp.Payload[0] >= 0xC0";
+
+/// [`DPI_FILTER_FAST`]'in aktarma katmanı (WSL / sanal makine) karşılığı.
+pub const DPI_FILTER_FORWARD: &str = "tcp.DstPort == 443 and tcp.PayloadLength > 5 and \
+tcp.Payload[0] == 0x16 and tcp.Payload[1] == 0x03 and tcp.Payload[5] == 0x01";
+
+/// Düz DNS (UDP 53) yakalama filtresi.
 pub const DNS_FILTER: &str = "outbound and !loopback and udp.DstPort == 53";
 
-/// Öğrenme modu filtresi (Python: `LEARN_FILTER`).
+/// Öğrenme modu filtresi.
 pub const LEARN_FILTER: &str = DPI_FILTER_FAST;
 
 // Öncelikler: yüksek sayı = paketi önce görür. DPI'nin gönderdiği parçalar bekçiden de
-// geçsin diye DPI daha yüksek öncelikte (Python: satır 680-683, 1075).
+// geçsin diye DPI daha yüksek öncelikte.
 pub const PRIO_LEARN: i16 = 2000;
 pub const PRIO_DNS: i16 = 1100;
 pub const PRIO_DPI: i16 = 1000;
@@ -75,7 +87,6 @@ pub const PRIO_GUARD: i16 = 0;
 // ============================================================================ ayarlar
 
 /// `--no-izleyici` verilmediyse ve `ayarlar.json` içinde `"izleyici": false` değilse `true`
-/// (Python: `izleyici_acik`, satır 849-854).
 pub fn izleyici_acik(no_izleyici: bool, settings_path: &Path) -> bool {
     if no_izleyici {
         return false;
@@ -83,7 +94,7 @@ pub fn izleyici_acik(no_izleyici: bool, settings_path: &Path) -> bool {
     Settings::load(settings_path).bool("izleyici")
 }
 
-/// [`Engine::start`] yapılandırması (Python `build_parser()` seçeneklerinin karşılığı).
+/// [`Engine::start`] yapılandırması.
 #[derive(Debug, Clone)]
 pub struct EngineConfig {
     pub ttl: u8,
@@ -93,8 +104,11 @@ pub struct EngineConfig {
     /// `None` ise `ttl` kullanılır (`--forward-ttl 0` karşılığı).
     pub forward_ttl: Option<u8>,
     pub no_dpi: bool,
-    pub no_quic_block: bool,
+    pub quic: QuicModu,
     pub no_dns: bool,
+    pub dns: DnsPolitika,
+    /// WSL / sanal makine bağlantılarına da DPI atlatma uygula
+    pub wsl_dpi: bool,
     pub doh_servers: Vec<String>,
     pub all_domains: bool,
     pub split_unknown: bool,
@@ -107,8 +121,10 @@ pub struct EngineConfig {
     pub verbose: bool,
     /// İsteğe bağlı bağlantı izleyici (`core::monitor::Izleyici`) klasörü.
     pub monitor_dir: Option<PathBuf>,
+    /// Ping kayıtlarının toplam boyut sınırı (bayt)
+    pub monitor_ust_sinir: u64,
     /// `start()` sistem TTL'ini değiştirdiyse `stop()` sırasında eski değere döndür. Varsayılan
-    /// kapalı (Python gibi): açılırsa motor durunca hotspot paylaşımı fark edilebilir.
+    /// kapalı: açılırsa motor durunca hotspot paylaşımı fark edilebilir.
     pub restore_ttl_on_stop: bool,
 }
 
@@ -121,8 +137,10 @@ impl Default for EngineConfig {
             no_forward_guard: false,
             forward_ttl: None,
             no_dpi: false,
-            no_quic_block: false,
+            quic: QuicModu::Liste,
             no_dns: false,
+            dns: DnsPolitika { istisna: Vec::new(), yedek: true },
+            wsl_dpi: false,
             doh_servers: VARSAYILAN_SUNUCULAR.iter().map(|s| (*s).to_string()).collect(),
             all_domains: false,
             split_unknown: true,
@@ -133,6 +151,7 @@ impl Default for EngineConfig {
             dll_dir: None,
             verbose: false,
             monitor_dir: None,
+            monitor_ust_sinir: 100 << 20,
             restore_ttl_on_stop: false,
         }
     }
@@ -168,6 +187,7 @@ enum PendingTask {
         wd: Arc<WinDivert>,
         resolver: Arc<DohResolver>,
     },
+    Quic(Arc<WinDivert>),
     Dpi {
         wd: Arc<WinDivert>,
         cfg: DpiConfig,
@@ -182,7 +202,7 @@ enum PendingTask {
     },
 }
 
-/// Paket işçilerini başlatan / durduran ana motor (Python: `Engine`, satır 707-847).
+/// Paket işçilerini başlatan / durduran ana motor.
 pub struct Engine {
     handles: Vec<Arc<WinDivert>>,
     threads: Vec<JoinHandle<()>>,
@@ -191,8 +211,37 @@ pub struct Engine {
     stats: Arc<Stats>,
     overrides: Arc<Mutex<StrategyOverrides>>,
     saved_hops: Option<(HopLimits, u8)>,
-    monitor: Option<Izleyici>,
+    monitor: Option<IzleyiciDongusu>,
     running: bool,
+    /// Son başarılı `start()` ayarı ([`Engine::denetle`] için)
+    cfg: Option<EngineConfig>,
+    yeniden: Vec<Instant>,
+    son_hata: Option<String>,
+}
+
+/// [`Engine::denetle`] sonucu.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Denetim {
+    Kapali,
+    Saglikli,
+    /// Bir işçi durmuştu, motor yeniden başlatıldı
+    YenidenBasladi,
+    /// Yeniden başlatma işe yaramadı, motor kapatıldı
+    Durdu,
+}
+
+/// Bu süre içinde en fazla [`YENIDEN_SINIR`] kez yeniden başlatılır.
+const YENIDEN_PENCERE: Duration = Duration::from_secs(600);
+const YENIDEN_SINIR: usize = 3;
+
+/// Yeniden başlatma hakkı var mı? Varsa `simdi`yi kaydeder.
+fn yeniden_hakki(gecmis: &mut Vec<Instant>, simdi: Instant) -> bool {
+    gecmis.retain(|t| simdi.duration_since(*t) < YENIDEN_PENCERE);
+    if gecmis.len() >= YENIDEN_SINIR {
+        return false;
+    }
+    gecmis.push(simdi);
+    true
 }
 
 impl Default for Engine {
@@ -213,6 +262,9 @@ impl Engine {
             saved_hops: None,
             monitor: None,
             running: false,
+            cfg: None,
+            yeniden: Vec::new(),
+            son_hata: None,
         }
     }
 
@@ -232,12 +284,48 @@ impl Engine {
         self.domains.as_ref().map(Arc::clone)
     }
 
-    pub fn monitor(&self) -> Option<&Izleyici> {
+    pub fn monitor(&self) -> Option<&IzleyiciDongusu> {
         self.monitor.as_ref()
     }
 
-    pub fn monitor_mut(&mut self) -> Option<&mut Izleyici> {
-        self.monitor.as_mut()
+    /// Son `start()` / `denetle()` başarısızlığının nedeni.
+    pub fn son_hata(&self) -> Option<&str> {
+        self.son_hata.as_deref()
+    }
+
+    fn hata(&mut self, m: impl std::fmt::Display) -> bool {
+        log::error!("{m}");
+        self.son_hata = Some(m.to_string());
+        false
+    }
+
+    /// Çalışması gerekirken durmuş işçinin adı.
+    fn olu_isci(&self) -> Option<String> {
+        let t = self.threads.iter().find(|t| t.is_finished())?;
+        Some(t.thread().name().unwrap_or("?").to_string())
+    }
+
+    /// Birkaç saniyede bir çağrılır: durmuş işçi varsa motoru aynı ayarlarla yeniden başlatır.
+    pub fn denetle(&mut self) -> Denetim {
+        if !self.running {
+            return Denetim::Kapali;
+        }
+        let Some(ad) = self.olu_isci() else { return Denetim::Saglikli };
+        log::error!("'{ad}' işçisi durdu, motor yeniden başlatılıyor.");
+        let hak = yeniden_hakki(&mut self.yeniden, Instant::now());
+        let cfg = self.cfg.clone();
+        self.stop();
+        match cfg {
+            Some(cfg) if hak => {
+                if self.start(&cfg) {
+                    return Denetim::YenidenBasladi;
+                }
+            }
+            _ => {
+                self.hata(format!("'{ad}' işçisi sürekli duruyor. Motor kapatıldı; bağlantın KendiDPI olmadan sürüyor."));
+            }
+        }
+        Denetim::Durdu
     }
 
     /// Motoru başlatır; başarılıysa `true`, hata olursa log'a yazıp `false` döner.
@@ -245,6 +333,7 @@ impl Engine {
         if self.running {
             return true;
         }
+        self.son_hata = None;
         self.stats.reset();
         log::info!(
             "Kendi DPI v{} başlıyor (TTL={}, mod={})",
@@ -253,8 +342,7 @@ impl Engine {
             if cfg.watch { "İZLEME" } else { "AKTİF" }
         );
         if !system::is_admin() {
-            log::error!("Yönetici yetkisi yok! 'Yönetici olarak çalıştır' ile aç.");
-            return false;
+            return self.hata("Yönetici yetkisi yok! 'Yönetici olarak çalıştır' ile aç.");
         }
 
         let mut hops = system::system_hop_limits();
@@ -309,9 +397,8 @@ impl Engine {
         let dll = match dll {
             Ok(d) => d,
             Err(e) => {
-                log::error!("{e}");
                 self.restore_hops();
-                return false;
+                return self.hata(e);
             }
         };
 
@@ -373,17 +460,39 @@ impl Engine {
                 );
             }
 
-            // 2) QUIC (UDP 443) engeli: Python'daki gibi çekirdek içi FLAG_DROP (işçi thread gerekmez)
-            if !cfg.no_quic_block && !cfg.watch {
-                let wd = Arc::new(WinDivert::open_with_dll(
-                    Arc::clone(&dll),
-                    QUIC_FILTER,
-                    LAYER_NETWORK,
-                    PRIO_QUIC,
-                    FLAG_DROP,
-                )?);
-                opened_handles.push(wd);
-                log::info!("QUIC (UDP 443) engeli AÇIK");
+            // 1b) WSL / sanal makine bağlantıları (isteğe bağlı, açılamazsa motor durmaz)
+            if cfg.wsl_dpi && !cfg.no_dpi && !cfg.watch {
+                match WinDivert::open_with_dll(Arc::clone(&dll), DPI_FILTER_FORWARD, LAYER_NETWORK_FORWARD, PRIO_DPI, 0) {
+                    Ok(wd) => {
+                        let wd = Arc::new(wd);
+                        opened_handles.push(Arc::clone(&wd));
+                        tasks.push(PendingTask::Dpi {
+                            wd,
+                            cfg: cfg.dpi_config(),
+                            domains: Arc::clone(&domains),
+                            strategies: Arc::new(Mutex::new(StrategyStore::new(&cfg.strategy_path))),
+                        });
+                        log::info!("WSL / sanal makine bağlantıları için de DPI atlatma AÇIK");
+                    }
+                    Err(e) => log::warn!("WSL / sanal makine DPI atlatması açılamadı: {e}"),
+                }
+            }
+
+            // 2) QUIC engeli. `Hepsi`: çekirdekte FLAG_DROP, işçi gerekmez. `Liste`: işçi seçer.
+            if cfg.quic != QuicModu::Kapali && !cfg.watch {
+                let (flt, bayrak) = match cfg.quic {
+                    QuicModu::Hepsi => (QUIC_FILTER, FLAG_DROP),
+                    _ => (QUIC_FILTER_ILK, 0),
+                };
+                let wd = Arc::new(WinDivert::open_with_dll(Arc::clone(&dll), flt, LAYER_NETWORK, PRIO_QUIC, bayrak)?);
+                opened_handles.push(Arc::clone(&wd));
+                if bayrak == 0 {
+                    tasks.push(PendingTask::Quic(wd));
+                }
+                log::info!(
+                    "QUIC (UDP 443) engeli AÇIK ({})",
+                    if bayrak == 0 { "yalnız listedeki siteler" } else { "hepsi" }
+                );
             }
 
             // 3) TTL bekçisi
@@ -456,31 +565,41 @@ impl Engine {
         })();
 
         if let Err(e) = open_result {
-            log::error!("{e}");
             for h in &opened_handles {
                 let _ = h.shutdown();
             }
             drop(opened_handles);
             self.restore_hops();
-            return false;
+            return self.hata(e);
         }
 
         // Tüm handle'lar başarıyla açıldı; şimdi işçi thread'lerini başlat.
         let stop = Arc::new(AtomicBool::new(false));
         self.stop_flag = Arc::clone(&stop);
         self.handles = opened_handles;
+        let harita = Arc::new(IpHarita::default());
 
         for task in tasks {
             let stop_c = Arc::clone(&stop);
             let stats_c = Arc::clone(&self.stats);
             let spawn_res = match task {
-                PendingTask::Dns { wd, resolver } => thread::Builder::new()
-                    .name("dns".to_string())
-                    .spawn(move || dns_worker(wd, resolver, stop_c, stats_c)),
+                PendingTask::Dns { wd, resolver } => {
+                    let (politika, harita) = (cfg.dns.clone(), Arc::clone(&harita));
+                    thread::Builder::new()
+                        .name("dns".to_string())
+                        .spawn(move || dns_worker(wd, resolver, politika, harita, stop_c, stats_c))
+                }
+                PendingTask::Quic(wd) => {
+                    let (doms, harita, hepsi) = (Arc::clone(&domains), Arc::clone(&harita), cfg.all_domains);
+                    thread::Builder::new()
+                        .name("quic".to_string())
+                        .spawn(move || quic_worker(wd, doms, hepsi, harita, stop_c, stats_c))
+                }
                 PendingTask::Dpi { wd, cfg: dpi_cfg, domains: doms, strategies } => {
                     let overrides_c = Arc::clone(&self.overrides);
+                    let harita = Arc::clone(&harita);
                     thread::Builder::new().name("dpi".to_string()).spawn(move || {
-                        dpi_worker(wd, dpi_cfg, doms, strategies, overrides_c, stop_c, stats_c);
+                        dpi_worker(wd, dpi_cfg, doms, strategies, overrides_c, harita, stop_c, stats_c);
                     })
                 }
                 PendingTask::Guard { wd, ttl, watch, forward } => {
@@ -493,21 +612,21 @@ impl Engine {
             match spawn_res {
                 Ok(jh) => self.threads.push(jh),
                 Err(e) => {
-                    log::error!("İşçi thread başlatılamadı: {e}");
                     self.close_all();
                     self.restore_hops();
-                    return false;
+                    return self.hata(format!("İşçi thread başlatılamadı: {e}"));
                 }
             }
         }
 
-        // İsteğe bağlı izleyici (core::monitor::Izleyici) bağlantısı.
-        // Not: Arka planda ICMP ping atan döngü Aşama 3'te eklenecek; burada izleyici
-        // nesnesi hazırlanır ve `stop()` sırasında düzgünce kapatılır.
         if let Some(ref dir) = cfg.monitor_dir {
-            self.monitor = Some(Izleyici::new(dir));
+            match IzleyiciDongusu::baslat(dir, cfg.ttl, cfg.monitor_ust_sinir) {
+                Ok(m) => self.monitor = Some(m),
+                Err(e) => log::warn!("Bağlantı izleyici başlatılamadı: {e}"),
+            }
         }
 
+        self.cfg = Some(cfg.clone());
         self.running = true;
         true
     }
@@ -535,7 +654,7 @@ impl Engine {
     }
 
     /// Tüm handle'ları kapatır, işçileri bekler, değiştirildiyse sistem TTL'ini geri yükler
-    /// ve bağlıysa izleyiciyi kapatır (Python: `Engine.stop`, satır 839-847).
+    /// ve bağlıysa izleyiciyi kapatır.
     pub fn stop(&mut self) {
         if !self.running {
             return;
@@ -543,10 +662,7 @@ impl Engine {
         log::info!("Durduruluyor...");
         self.close_all();
         self.restore_hops();
-        if let Some(ref mut izl) = self.monitor {
-            izl.kapat(KAPANIS_NOTU);
-        }
-        self.monitor = None;
+        self.monitor = None; // ping döngüsünü durdurur, açık kesinti dönemini kapatır
         self.running = false;
         log::info!("{}", self.stats.snapshot());
         log::info!("Kapandı. Paketler artık normal yoldan gidiyor.");
@@ -563,4 +679,42 @@ impl Drop for Engine {
 
 fn fmt_opt_u32(v: Option<u32>) -> String {
     v.map_or_else(|| "None".to_string(), |n| n.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn yeniden_baslatma_sinirli() {
+        let (mut g, t) = (Vec::new(), Instant::now());
+        for i in 0..YENIDEN_SINIR as u64 {
+            assert!(yeniden_hakki(&mut g, t + Duration::from_secs(i)));
+        }
+        assert!(!yeniden_hakki(&mut g, t + Duration::from_secs(9)));
+        assert!(yeniden_hakki(&mut g, t + YENIDEN_PENCERE + Duration::from_secs(1)), "süre dolunca yeniden hak doğar");
+    }
+
+    /// Bir işçi kendiliğinden biterse motor bunu görmeli (yönetici izni olmayan testte
+    /// yeniden başlatma başarısız olur ve motor kapanır).
+    #[test]
+    fn olu_isci_fark_edilir() {
+        let mut e = Engine::new();
+        e.running = true;
+        let stop = Arc::clone(&e.stop_flag);
+        e.threads.push(thread::spawn(move || {
+            while !stop.load(Ordering::Acquire) {
+                thread::sleep(Duration::from_millis(5));
+            }
+        }));
+        assert_eq!(e.denetle(), Denetim::Saglikli);
+        let t = thread::Builder::new().name("dpi".into()).spawn(|| ()).unwrap();
+        while !t.is_finished() {
+            thread::yield_now();
+        }
+        e.threads.push(t);
+        assert_eq!(e.denetle(), Denetim::Durdu);
+        assert!(!e.is_running() && e.son_hata().unwrap().contains("dpi"));
+        assert_eq!(e.denetle(), Denetim::Kapali);
+    }
 }

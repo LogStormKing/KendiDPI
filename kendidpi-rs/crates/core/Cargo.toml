@@ -7,6 +7,8 @@ rust-version.workspace = true
 license.workspace = true
 
 [dependencies]
+ed25519-dalek = { version = "2", default-features = false, features = ["std", "fast"] }
+sha2 = "0.10"
 chrono = { version = "0.4", default-features = false, features = ["std"] }
 idna = "1"
 log = "0.4"

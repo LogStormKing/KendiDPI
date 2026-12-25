@@ -1,7 +1,8 @@
 # KendiDPI → Rust geçiş planı
 
-Durum: 2026-12-16. Plan onaylandı. Python sürümü v1.3.0 olarak yayında, 58 birim testi var.
-Aşama 0 tamam: rustup (stable, MSVC) + VS Build Tools 2022 kurulu, `kendidpi-rs/` iskeleti derleniyor.
+Durum: 2026-12-25. Aşama 1-5 yazıldı, Python sürümü (`kaynak/`) silindi; son hali `v1.3.0` etiketinde.
+Aşama 6 (yayın) yapılmadı. Yönetici olarak gerçek trafikle deneme bekliyor (bkz. sondaki liste).
+Bu belge planın tarihçesidir; aşağıdaki `kaynak/` ve `*.py` adları silinen sürümü anlatır.
 
 ## 1. Amaç ve sınırlar
 
@@ -158,7 +159,34 @@ Bilinçli farklar (Python'dan):
 - parse_version'da 20+ haneli parça u64::MAX olur (Python sınırsız).
 - ayarlar.json ve stratejiler.json'da anahtar sırası farklı olabilir (içerik aynı).
 
-Altın veriler: `python kendidpi-rs/crates/core/tests/fixtures/uret.py` (PYTHONIOENCODING=utf-8). packet.json
-her çalıştırmada değişir (rastgele ClientHello); gerekmedikçe commit'leme.
+Altın veriler (`crates/core/tests/fixtures/*.json`) Python v1.3.0 çıktısıdır, artık yeniden üretilmez.
 
-Sırada: Aşama 2 (motor, konsol modu). Kullanıcı onayı bekleniyor.
+## Rust 2.0'da bilerek değişenler
+
+| Konu | v1.3 (Python) | v2.0 (Rust) |
+|---|---|---|
+| Güncelleme | SHA-256 (GitHub'ın verdiği) | + programa gömülü anahtarla Ed25519 imzası; değiştirme programın korumalı klasöründe |
+| Kurulum klasörü | `C:\KendiDPI`'ye her kullanıcı yazabiliyordu | yalnız yöneticiler; v1.3'ten geçenlerin klasörü ilk açılışta korunur |
+| Motor hatası | iş parçacığı ölünce "Çalışıyor" yazıyordu | yeniden başlatılır, olmazsa durur ve haber verir |
+| Yerel / VPN adları | DoH'a gidiyordu | kendi DNS'ine bırakılır, istisna listesi var |
+| QUIC | herkes için kapalı | yalnız listedeki siteler (ayarlanabilir) |
+| İkinci pakete taşan SNI | bölünmüyordu | bağlantının IP'sinden tanınıp bölünür |
+| WinDivert | bulunan DLL yüklenirdi | SHA-256 özeti bilinmeyen dosya yüklenmez |
+| Ayarlayıcı DNS'i | geri alınca hep "otomatik" | önceki DNS saklanır ve aynen döner |
+| Ayarlayıcı sonucu | adım başarısız olsa da "[ OK ]" | sonuç denetlenir, çıkış kodu 1 |
+| UDP 53'ten geçen VPN | DNS sanılıp DoH sunucusuna gönderiliyordu | DNS sorgusu olmayan paket olduğu gibi geçer |
+| Link ve kayıt açma | tarayıcı da yönetici olarak açılıyordu | istek Explorer'a verilir, kullanıcının yetkisiyle açılır |
+| Masaüstü kısayolu | kurulumu yapan hesabın masaüstü | ortak masaüstü (eskisi silinir) |
+
+Plandan farklar: `clap`, `tray-icon` ve bildirim paketi kullanılmadı (küçük exe, az bağımlılık);
+`panic = "abort"` yerine `unwind` (bir hata bütün programı kapatmasın).
+
+## Yayından önce elle denenecekler (yönetici ister)
+
+1. Kendi DPI: Başlat / Durdur, engelli bir site, Discord, `Izle.bat` ile TTL.
+2. Ayarlayıcı: kur, güncelle, DNS uygula / geri al, kaldır.
+3. v1.3.0'dan uygulama içi güncelleme (v1.3 imzaya bakmaz, SHA-256'ya bakar).
+4. Windows açılışında tepside başlama, uyku / uyanma, ağ değiştirme.
+5. WSL'de TTL ve "WSL / sanal makinede engel aşma" seçeneği.
+6. Penceredeki bir link ve rapor düğmesi: tarayıcı / Not Defteri açılmalı ve yönetici olmamalı
+   (Görev Yöneticisi → Ayrıntılar → "Yükseltilmiş" sütunu).

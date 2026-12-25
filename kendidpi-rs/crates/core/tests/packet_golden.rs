@@ -1,5 +1,5 @@
-//! Altın veri testleri: Python (`kaynak/packetlib.py`) ne üretiyorsa Rust da bayt bayt aynısını
-//! üretmeli. Veriler: tests/fixtures/packet.json (uret.py ile üretilir).
+//! Altın veri testleri: Python ne üretiyorsa Rust da bayt bayt aynısını
+//! üretmeli. Veriler: tests/fixtures/packet.json (v1.3.0 çıktısı).
 
 mod common;
 use common::*;

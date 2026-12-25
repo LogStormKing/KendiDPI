@@ -1,4 +1,4 @@
-//! Site başına bölme stratejisi (Python: `siteler.StrategyStore`): site testi bulur,
+//! Site başına bölme stratejisi: site testi bulur,
 //! DPI motoru kullanır.
 //!
 //! stratejiler.json: `{"alan.com": {"disorder": true, "split": "2,sni"}}`. Yazılan biçim
@@ -134,7 +134,7 @@ impl StrategyStore {
     }
 }
 
-/// Site testi sonucu: `(kod, kısa açıklama)` (Python: `site_testi.verdict`).
+/// Site testi sonucu: `(kod, kısa açıklama)`.
 /// Kodlar: `noaddr`, `ip`, `open`, `fixed`, `dpi_off`, `vpn`.
 pub fn verdict(
     has_address: bool,

@@ -1,4 +1,4 @@
-//! Güncelleme kararları (Python: `guncelleme.py`'nin saf kısmı): sürüm karşılaştırma, GitHub
+//! Güncelleme kararları: sürüm karşılaştırma, GitHub
 //! release yanıtını ayrıştırma, SHA256SUMS okuma, "kullanıcıya gösterilsin mi". İndirme ve dosya
 //! değiştirme engine'dedir.
 
@@ -8,6 +8,8 @@ pub const REPO: &str = "LogStormKing/KendiDPI";
 pub const API_URL: &str = "https://api.github.com/repos/LogStormKing/KendiDPI/releases/latest";
 pub const ASSET: &str = "KendiDPI.exe";
 pub const SUMS: &str = "SHA256SUMS.txt";
+/// Ed25519 imzası (bkz. [`crate::imza`])
+pub const IMZA: &str = "KendiDPI.exe.imza";
 /// İndirme adresi bununla başlamalı (başka yerden gelen dosya reddedilir).
 pub const DOWNLOAD_PREFIX: &str = "https://github.com/LogStormKing/KendiDPI/releases/download/";
 
@@ -24,6 +26,8 @@ pub struct Surum {
     /// Asset digest'ten; yoksa SHA256SUMS.txt'den indirirken okunur
     pub sha256: Option<String>,
     pub sums_url: Option<String>,
+    /// İmza dosyasının adresi; yoksa sürüm uygulama içinden kurulmaz
+    pub imza_url: Option<String>,
     /// Sürüm notları (en fazla 1500 karakter)
     pub notes: String,
     /// Release sayfası
@@ -37,14 +41,9 @@ pub fn parse_version(text: &str) -> Vec<u64> {
     let Some(start) = b.iter().position(u8::is_ascii_digit) else { return vec![0, 0, 0] };
     // (\d+(?:\.\d+)*): nokta ancak ardından rakam geliyorsa dahil
     let mut end = start;
-    while end < b.len() {
-        if b[end].is_ascii_digit() {
-            end += 1;
-        } else if b[end] == b'.' && b.get(end + 1).is_some_and(u8::is_ascii_digit) {
-            end += 1;
-        } else {
-            break;
-        }
+    let rakam = |i: usize| b.get(i).is_some_and(u8::is_ascii_digit);
+    while rakam(end) || (b.get(end) == Some(&b'.') && rakam(end + 1)) {
+        end += 1;
     }
     let mut parts: Vec<u64> =
         text[start..end].split('.').take(4).map(|p| p.parse().unwrap_or(u64::MAX)).collect();
@@ -117,9 +116,11 @@ pub fn parse_release(data: &Value) -> Option<Surum> {
         .and_then(|_| digest.get(7..))
         .filter(|h| is_hex64(h))
         .map(str::to_ascii_lowercase);
-    let sums_url = asset(SUMS)
-        .map(|s| py_str(s.get("browser_download_url")))
-        .filter(|u| u.starts_with(DOWNLOAD_PREFIX));
+    let adres = |ad: &str| {
+        asset(ad).map(|s| py_str(s.get("browser_download_url"))).filter(|u| u.starts_with(DOWNLOAD_PREFIX))
+    };
+    let sums_url = adres(SUMS);
+    let imza_url = adres(IMZA);
     if sha256.is_none() && sums_url.is_none() {
         return None;
     }
@@ -136,6 +137,7 @@ pub fn parse_release(data: &Value) -> Option<Surum> {
         size,
         sha256,
         sums_url,
+        imza_url,
         notes,
         page: py_str(obj.get("html_url")),
     })

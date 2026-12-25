@@ -1,21 +1,23 @@
 [workspace]
 resolver = "2"
-members = ["crates/core", "crates/engine", "crates/app", "crates/setup"]
+members = ["crates/core", "crates/engine", "crates/ui", "crates/app", "crates/setup", "crates/yayin"]
 
 [workspace.package]
 version = "2.0.0"
 edition = "2021"
-rust-version = "1.80"
+rust-version = "1.95"
 license = "MIT"   # ana repo ile aynı
 
 [workspace.dependencies]
 kendidpi-core = { path = "crates/core" }
 kendidpi-engine = { path = "crates/engine" }
+kendidpi-ui = { path = "crates/ui" }
+eframe = { version = "0.38", default-features = false, features = ["glow", "default_fonts"] }
 windows-sys = { version = "0.61", default-features = false }
 
 [profile.release]
 opt-level = "s"     # küçük exe
 lto = true
 codegen-units = 1
-panic = "abort"
+# panic = "unwind" (varsayılan): arka plandaki bir hata programı kapatmaz, arayüze yazılır
 strip = true

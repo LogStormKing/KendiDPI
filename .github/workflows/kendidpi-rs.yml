@@ -1,0 +1,29 @@
+name: KendiDPI testleri
+
+on:
+  push:
+    paths: ["kendidpi-rs/**", "KendiDPI/**", ".github/workflows/kendidpi-rs.yml"]
+  pull_request:
+    paths: ["kendidpi-rs/**", "KendiDPI/**", ".github/workflows/kendidpi-rs.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: kendidpi-rs
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install stable --profile minimal --component clippy && rustup default stable
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            kendidpi-rs/target
+          key: rust-${{ hashFiles('kendidpi-rs/Cargo.lock') }}
+      - run: cargo test --workspace --locked
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings

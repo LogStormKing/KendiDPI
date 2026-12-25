@@ -1,4 +1,4 @@
-//! domains.txt yönetimi (Python: `siteler.py`): hazır uygulama listeleri, adres → alan adı
+//! domains.txt yönetimi: hazır uygulama listeleri, adres → alan adı
 //! çevirme, ekleme / silme, bölümler, dışa / içe aktarma.
 //!
 //! Dosya biçimi Python sürümüyle aynıdır (UTF-8, BOM'lu da okunur, `\n` ile yazılır):
@@ -49,7 +49,7 @@ fn valid_label(l: &str) -> bool {
 /// Baştaki `şema://` kısmını atar (`^[a-z][a-z0-9+.-]*://`).
 fn strip_scheme(s: &str) -> &str {
     if let Some(i) = s.find("://") {
-        let scheme = s[..i].as_bytes();
+        let scheme = &s.as_bytes()[..i];
         if !scheme.is_empty()
             && scheme[0].is_ascii_lowercase()
             && scheme.iter().all(|&c| c.is_ascii_lowercase() || c.is_ascii_digit() || b"+.-".contains(&c))
@@ -107,6 +107,14 @@ pub fn base_domain(host: &str) -> String {
     p[n.saturating_sub(keep)..].join(".")
 }
 
+/// `com`, `com.tr` gibi altında herkesin ad alabildiği uzantı mı?
+pub fn is_public_suffix(d: &str) -> bool {
+    match d.trim_matches('.').rsplit_once('.') {
+        None => true,
+        Some((on, son)) => son.chars().count() == 2 && SECOND_LEVEL.contains(&on),
+    }
+}
+
 /// `host` listedeki bir alan adı ya da onun alt alan adı mı?
 pub fn covered<S: AsRef<str>>(host: &str, domains: &[S]) -> bool {
     crate::tls::domain_matches(host, domains)
@@ -138,9 +146,7 @@ fn split_lines(text: &str) -> Vec<String> {
 }
 
 fn read_text(path: &Path) -> io::Result<String> {
-    let bytes = std::fs::read(path)?;
-    let bytes = bytes.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(&bytes);
-    String::from_utf8(bytes.to_vec()).map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))
+    Ok(crate::metin::coz(&std::fs::read(path)?))
 }
 
 /// Satırdaki alan adı (yorum ve `*.` öneki atılmış, küçük harf); boşsa "".
@@ -328,7 +334,7 @@ pub fn group_seen(hosts: &[(String, u64)]) -> Vec<(String, u64, Vec<String>)> {
         .into_iter()
         .map(|(b, mut sub)| {
             let total = sub.iter().map(|s| s.1).sum();
-            sub.sort_by(|a, b| b.1.cmp(&a.1)); // kararlı sıralama: eşitlikte girdi sırası
+            sub.sort_by_key(|a| std::cmp::Reverse(a.1)); // kararlı sıralama: eşitlikte girdi sırası
             (b, total, sub.into_iter().map(|s| s.0).collect())
         })
         .collect();
@@ -392,9 +398,12 @@ pub fn clean_section_name(name: &str) -> String {
     if s.is_empty() { CUSTOM_SECTION.to_string() } else { s.to_string() }
 }
 
+/// İçe aktarılan bir bölüm: (ad, eklenenler, zaten listede olanlar)
+pub type Aktarilan = (String, Vec<String>, Vec<String>);
+
 /// `src` dosyasındaki bölümleri `path`'e ekler: `(bölüm, eklenenler, atlananlar)`.
 /// Geçersiz satırlar sessizce atlanır.
-pub fn import_file(path: &Path, src: &Path) -> io::Result<Vec<(String, Vec<String>, Vec<String>)>> {
+pub fn import_file(path: &Path, src: &Path) -> io::Result<Vec<Aktarilan>> {
     let mut result = Vec::new();
     for (name, doms) in read_sections(src) {
         let valid: Vec<String> = doms.iter().filter_map(|d| normalize(d)).collect();
