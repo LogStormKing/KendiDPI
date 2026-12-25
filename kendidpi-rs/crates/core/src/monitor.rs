@@ -807,7 +807,7 @@ impl Kova {
     }
 
     pub fn kayip_orani(&self) -> Option<f64> {
-        (self.toplam > 0).then(|| self.kayip as f64 / self.toplam as f64)
+        (self.toplam > 0).then_some(self.kayip as f64 / self.toplam as f64)
     }
 }
 
