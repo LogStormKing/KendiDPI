@@ -1,0 +1,26 @@
+[workspace]
+resolver = "2"
+members = ["crates/motor", "crates/kopru"]
+
+[workspace.package]
+version = "1.0.0"
+edition = "2021"
+rust-version = "1.95"
+license = "MIT"   # ana repo ile aynı
+
+[workspace.dependencies]
+kendi-motor = { path = "crates/motor" }
+kendidpi-core = { path = "../kendidpi-rs/crates/core" }
+# "rt-multi-thread" bilerek yok: tek iş parçacığı, boştayken hiç uyanmaz.
+tokio = { version = "1", default-features = false, features = ["rt", "net", "io-util", "time", "sync", "macros"] }
+socket2 = "0.6"
+libc = "0.2"
+# Yayın derlemesinde debug/trace günlükleri koda hiç girmez.
+log = { version = "0.4", features = ["release_max_level_info"] }
+
+[profile.release]
+opt-level = 3       # motor küçük; hız ve pil için
+lto = true
+codegen-units = 1
+strip = true
+# panic = "unwind" (varsayılan): tek bağlantıdaki bir hata tüneli kapatmaz

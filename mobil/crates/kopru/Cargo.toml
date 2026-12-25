@@ -1,0 +1,19 @@
+[package]
+name = "kendi-kopru"
+description = "JNI köprüsü: libkendi.so"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lib]
+name = "kendi"
+crate-type = ["cdylib"]
+
+[dependencies]
+kendi-motor.workspace = true
+kendidpi-core.workspace = true
+tokio.workspace = true
+log.workspace = true
+jni = { version = "0.21", default-features = false }
+qrcodegen = "1.8"

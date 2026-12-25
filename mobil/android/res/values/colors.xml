@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="zemin">#F3F5F8</color>
+    <color name="kart">#FFFFFF</color>
+    <color name="yazi">#14181F</color>
+    <color name="soluk">#5A6472</color>
+    <color name="cizgi">#DDE2E9</color>
+    <color name="vurgu">#1764D8</color>
+    <color name="vurgu_ustu">#FFFFFF</color>
+    <color name="uyari_zemin">#FFF1CC</color>
+    <color name="uyari_yazi">#5F4300</color>
+    <color name="iyi">#12743C</color>
+    <color name="kotu">#B3261E</color>
+    <color name="simge_zemin">#1764D8</color>
+    <bool name="acik_tema">true</bool>
+</resources>

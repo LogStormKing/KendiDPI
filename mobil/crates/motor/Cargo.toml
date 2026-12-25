@@ -1,0 +1,19 @@
+[package]
+name = "kendi-motor"
+description = "KendiDPI telefon motoru: tünel, sahte DNS, ClientHello bölme, paylaşım sunucusu"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+kendidpi-core.workspace = true
+tokio.workspace = true
+socket2.workspace = true
+log.workspace = true
+
+[target.'cfg(unix)'.dependencies]
+libc.workspace = true
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["test-util"] }
