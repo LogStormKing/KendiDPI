@@ -29,7 +29,7 @@ powershell -ExecutionPolicy Bypass -File mobil\derle.ps1
 
 Çıktı `mobil\cikti\KendiDPI-<sürüm>-deneme.apk`: `com.burak.kendidpi.deneme` adıyla, hata ayıklama anahtarıyla
 imzalı, kurulu asıl uygulamaya dokunmaz. `-Emulator` x86_64'ü de ekler. `-Yayin` asıl paket adıyla ve
-`KENDIDPI_KS` / `KENDIDPI_KS_PASS` ortam değişkenlerindeki anahtarla imzalar.
+kendi anahtarınla imzalar: dosyayı `KENDIDPI_KS` ortam değişkeninden alır, parolayı sorar.
 
 ## Test
 

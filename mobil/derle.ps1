@@ -1,11 +1,20 @@
 ﻿# KendiDPI telefon uygulamasini derler (Gradle gerekmez).
 #   powershell -ExecutionPolicy Bypass -File mobil\derle.ps1            deneme surumu, telefon (arm64)
 #   ... -Emulator          x86_64 de eklenir
-#   ... -Yayin             com.burak.kendidpi, kendi anahtarinla imzali (KENDIDPI_KS ve KENDIDPI_KS_PASS)
+#   ... -Yayin             com.burak.kendidpi, kendi anahtarinla imzali: KENDIDPI_KS anahtar dosyasi, parola sorulur (ya da KENDIDPI_KS_PASS)
 # Gerekenler: Android SDK (build-tools, platform, NDK), JDK 17+, rustup target add aarch64-linux-android
 param([switch]$Emulator, [switch]$Yayin)
 $ErrorActionPreference = "Stop"
 $kok = $PSScriptRoot
+if ($Yayin) {
+    if (-not $env:KENDIDPI_KS) { $env:KENDIDPI_KS = Join-Path $kok "..\android-dpi\kaynak\imza\kendidpi.jks" }
+    if (-not (Test-Path $env:KENDIDPI_KS)) { throw "Imza anahtari bulunamadi: $env:KENDIDPI_KS" }
+    if (-not $env:KENDIDPI_KS_PASS) {
+        $gizli = Read-Host "Imza anahtarinin parolasi" -AsSecureString
+        $env:KENDIDPI_KS_PASS = (New-Object Net.NetworkCredential("", $gizli)).Password
+    }
+    $env:KENDIDPI_KS = (Resolve-Path $env:KENDIDPI_KS).Path
+}
 $surum = [regex]::Match((Get-Content "$kok\Cargo.toml" -Raw), '(?m)^version = "([\d.]+)"').Groups[1].Value
 $p = $surum.Split(".")
 $kod = [int]$p[0] * 10000 + [int]$p[1] * 100 + [int]$p[2]
@@ -77,10 +86,9 @@ try {
     Adim "Hizalama" { & "$bt\zipalign.exe" -f -P 16 4 taban.apk hizali.apk }
 
     if ($Yayin) {
-        if (-not $env:KENDIDPI_KS -or -not $env:KENDIDPI_KS_PASS) { throw "KENDIDPI_KS (anahtar dosyasi) ve KENDIDPI_KS_PASS ayarlanmali" }
         $imza = @("--ks", $env:KENDIDPI_KS, "--ks-pass", "env:KENDIDPI_KS_PASS")
     } else {
-        # Android'in her bilgisayarda ayni olan hata ayiklama anahtari
+        # Android'in bu bilgisayardaki hata ayiklama anahtari (parolasi herkeste ayni)
         $imza = @("--ks", "$env:USERPROFILE\.android\debug.keystore", "--ks-pass", "pass:android", "--ks-key-alias", "androiddebugkey")
     }
     Adim "Imza" { & "$bt\apksigner.bat" sign @imza --out son.apk hizali.apk }

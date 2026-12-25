@@ -6,6 +6,9 @@
 //! cargo run -p kendidpi-yayin -- yayinla --notlar-dosya notlar.md            yalnız denetler
 //! cargo run -p kendidpi-yayin -- yayinla --notlar-dosya notlar.md --yayinla  GitHub'da yayınlar
 //! ```
+//!
+//! `--on-surum` eklenirse ön sürüm olur: sayfadan indirilir ama kurulu programlara güncelleme diye gösterilmez.
+//! Denendikten sonra `gh release edit v<sürüm> --prerelease=false --latest` ile herkese açılır.
 
 use kendidpi_core::imza::{self, SigningKey};
 use kendidpi_core::update::{is_newer, parse_version, IMZA, REPO, SUMS};
@@ -225,10 +228,14 @@ fn yayinla(y: &Yollar, args: &[String]) -> Sonuc<()> {
     fs::write(&ozet, &d.ozetler).and_then(|()| fs::write(&not, notlar)).map_err(|e| e.to_string())?;
     let m = |p: PathBuf| p.display().to_string();
     let (tag, baslik) = (format!("v{VERSION}"), format!("Kendi DPI v{VERSION}"));
-    let out = komut(&y.kok, "gh", &[
-        "release", "create", &tag, "-R", REPO, "--target", &d.head, "--title", &baslik, "--notes-file", &m(not),
-        &m(y.program()), &m(y.ayarlayici()), &m(ozet), &m(y.kok.join("KendiDPI").join(IMZA)),
-    ])?;
+    let (not, exe, ayar, ozet, imza) =
+        (m(not), m(y.program()), m(y.ayarlayici()), m(ozet), m(y.kok.join("KendiDPI").join(IMZA)));
+    let mut a = vec!["release", "create", &tag, "-R", REPO, "--target", &d.head, "--title", &baslik, "--notes-file", &not];
+    if args.iter().any(|a| a == "--on-surum") {
+        a.push("--prerelease");
+    }
+    a.extend([&exe[..], &ayar, &ozet, &imza]);
+    let out = komut(&y.kok, "gh", &a)?;
     println!("Yayınlandı: {out}");
     Ok(())
 }
@@ -241,7 +248,7 @@ fn main() -> ExitCode {
         Some("anahtar-uret") => anahtar_uret(&y),
         Some("derle") => derle(&y, args.iter().any(|a| a == "--testsiz")),
         Some("yayinla") => yayinla(&y, &args[1..]),
-        _ => Err("Kullanım: anahtar-uret | derle [--testsiz] | yayinla --notlar <metin> | --notlar-dosya <dosya> [--yayinla]".into()),
+        _ => Err("Kullanım: anahtar-uret | derle [--testsiz] | yayinla --notlar <metin> | --notlar-dosya <dosya> [--on-surum] [--yayinla]".into()),
     };
     match r {
         Ok(()) => ExitCode::SUCCESS,

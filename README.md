@@ -9,7 +9,7 @@ Windows için ağ trafiği işleme aracı. WinDivert ile giden paketleri çekird
 Yanında bir kurulum aracı (`Ayarlayici`) ve Android için VpnService tabanlı bir
 telefon uygulaması (`mobil/`) bulunur.
 
-> **Durum:** Kişisel proje. Windows tarafı Rust (`kendidpi-rs/`), Android tarafında motor Rust, ekranlar Java (`mobil/`, Gradle'sız). v1.3.0'a kadarki Python sürümü git geçmişinde duruyor (`v1.3.0` etiketi). Rust sürümü (2.0.0) henüz [Releases](../../releases)'ta değil: oradaki son hazır dosyalar Python'lu v1.3.0'ındır, Rust sürümünü denemek için kaynaktan derle.
+> **Durum:** Kişisel proje. Windows tarafı Rust (`kendidpi-rs/`), Android tarafında motor Rust, ekranlar Java (`mobil/`, Gradle'sız). v1.3.0'a kadarki Python sürümü git geçmişinde duruyor (`v1.3.0` etiketi). Rust sürümü v2.0.0, [Releases](../../releases)'ta **ön sürüm** olarak duruyor: yeterince denenene kadar kurulu v1.3.0'lara güncelleme olarak gösterilmez.
 
 ## Teknik özet
 
@@ -196,7 +196,7 @@ Derlemeden önce KendiDPI'yi kapat. `cargo run -p kendidpi-app` (geliştirme der
 
 1. Yalnız bir kez: `cargo run -p kendidpi-yayin -- anahtar-uret`. Gizli anahtar `%USERPROFILE%\.kendidpi\` klasörüne yazılır, **yedeğini al**: kaybolursa kurulu programlar bir daha kendiliğinden güncellenemez. Açık anahtarı (`kendidpi-rs/guncelleme_anahtari.pub`) commit'le.
 2. `kendidpi-rs/Cargo.toml`'da `version`'ı artır, commit'le, gönder (push), `derle`.
-3. `cargo run -p kendidpi-yayin -- yayinla --notlar-dosya notlar.md` denetler; sorun yoksa aynı komutu `--yayinla` ile çalıştır. exe'ler gönderilmiş HEAD'den derlenmemişse, imza tutmuyorsa ya da sürüm GitHub'dakinden yeni değilse yayınlamaz. Gereken: oturumu açık `gh` (GitHub CLI).
+3. `cargo run -p kendidpi-yayin -- yayinla --notlar-dosya notlar.md` denetler; sorun yoksa aynı komutu `--yayinla` ile çalıştır. `--on-surum` eklersen kurulu programlara güncelleme olarak gösterilmez. exe'ler gönderilmiş HEAD'den derlenmemişse, imza tutmuyorsa ya da sürüm GitHub'dakinden yeni değilse yayınlamaz. Gereken: oturumu açık `gh` (GitHub CLI).
 
 ## İmzalama, SmartScreen ve antivirüs
 

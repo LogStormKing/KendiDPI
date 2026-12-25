@@ -1,3 +1,4 @@
 # Güncelleme imzasının AÇIK anahtarı (Ed25519, hex). Gizli değildir, repoda durur.
 # Oluşturmak için: cargo run -p kendidpi-yayin -- anahtar-uret
 # Bu dosya boşken program yeni sürümü yalnızca haber verir, kendisi kurmaz.
+5b24c0d7d49dd309a2890039a8f399d1a061fb363ae9b183fddebd4e7dc2f5a6
