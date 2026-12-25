@@ -419,6 +419,10 @@ impl Engine {
                 opened_handles.push(Arc::clone(&wd));
                 tasks.push(PendingTask::Dns { wd, resolver });
                 log::info!("DNS düzeltme AÇIK (UDP 53 -> DoH {})", cfg.doh_servers.join(","));
+                // Yönlendirme açıldıktan sonra: aradaki sorgular da belleğe sahte adres yazamaz.
+                if !crate::winnet::dns_bellegini_bosalt() {
+                    log::warn!("Windows'un DNS belleği boşaltılamadı: engelli siteler birkaç dakika geç açılabilir.");
+                }
             }
 
             // 1) DPI atlatma (SNI'ye göre ClientHello bölme; düşük TTL'li sahte paket YOK)

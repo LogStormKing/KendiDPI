@@ -270,6 +270,17 @@ fn guid_metni(g: &windows_sys::core::GUID) -> String {
     )
 }
 
+/// Windows'un DNS belleğini boşaltır. Koruma başlamadan önce öğrenilmiş engel sayfası adresi orada kalırsa site,
+/// süresi dolana kadar açılmaz. Yönetici yetkisi ister; yetki yoksa Windows hata vermeden hiçbir şey yapmaz.
+pub fn dns_bellegini_bosalt() -> bool {
+    #[link(name = "dnsapi", kind = "raw-dylib")]
+    extern "system" {
+        fn DnsFlushResolverCache() -> i32;
+    }
+    // SAFETY: parametresi yok, her iş parçacığından çağrılabilir.
+    unsafe { DnsFlushResolverCache() != 0 }
+}
+
 /// Sistemin varsayılan TTL'i (IPv4) ve hop limiti (IPv6), `netsh` çalıştırmadan.
 pub fn hop_limits() -> HopLimits {
     let oku = |aile: u16| {
