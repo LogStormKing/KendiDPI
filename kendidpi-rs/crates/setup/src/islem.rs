@@ -546,9 +546,33 @@ mod tests {
     }
 
     #[test]
-    fn kisayol_betigi_ayristirilabilir() {
-        for b in [kisayol_betigi(&klasor()), KISAYOL_SIL.to_string()] {
-            powershell(&format!("[void][scriptblock]::Create('{}')", b.replace('\'', "''"))).unwrap();
+    fn kisayollar_olusur_ve_silinir() {
+        let kok = std::env::temp_dir().join(format!("kendidpi_kisayol_{}", std::process::id()));
+        let klasorler = ["Desktop", "CommonDesktopDirectory", "CommonPrograms", "Programs"];
+        for k in klasorler {
+            std::fs::create_dir_all(kok.join(k)).unwrap();
         }
+        // Gerçek masaüstü ve Başlat menüsü yerine geçici klasörler
+        let burada = |b: &str| {
+            let mut b = b.to_string();
+            for n in ["$n", "$p"] {
+                b = b.replace(&format!("[Environment]::GetFolderPath({n})"), &format!("(Join-Path '{}' {n})", kok.display()));
+            }
+            assert!(!b.contains("GetFolderPath"), "gerçek klasöre dokunulmamalı");
+            b
+        };
+        let var = || klasorler.map(|k| kok.join(k).join("Kendi DPI.lnk").exists());
+        let kur = burada(&kisayol_betigi(&klasor()));
+        // Temiz bilgisayar, sonra eski kısayolu olan
+        let temiz = powershell(&kur).map_err(|e| e.to_string());
+        let ilk = var();
+        std::fs::write(kok.join("Desktop").join("Kendi DPI.lnk"), "eski").unwrap();
+        let ikinci = powershell(&kur).map_err(|e| e.to_string());
+        let sonra = var();
+        let sil = powershell(&burada(KISAYOL_SIL)).map_err(|e| e.to_string());
+        let son = var();
+        let _ = std::fs::remove_dir_all(&kok);
+        assert_eq!((temiz, ikinci, sil), (Ok(String::new()), Ok(String::new()), Ok(String::new())));
+        assert_eq!((ilk, sonra, son), ([false, true, true, false], [false, true, true, false], [false; 4]));
     }
 }

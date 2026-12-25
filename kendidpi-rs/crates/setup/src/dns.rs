@@ -179,9 +179,10 @@ fn base64(veri: &[u8]) -> String {
 
 /// PowerShell betiği çalıştırır; stdout'u döndürür. Hatada nedenini verir.
 pub fn powershell(betik: &str) -> io::Result<String> {
-    // Yakalanmayan hatayı PowerShell stderr'e XML olarak yazar: düz metin olarak biz yazarız
+    // Yakalanmayan hatayı ve ilerleme çıktısını PowerShell stderr'e XML olarak yazar: ilki düz metin olarak
+    // yazılır, ikincisi kapatılır. `exit 0` olmazsa sessizce geçilen son komut bile 1 koduyla çıkarır.
     let betik = format!(
-        "[Console]::OutputEncoding = [Text.Encoding]::UTF8\ntry {{\n{betik}\n}} catch {{ [Console]::Error.WriteLine($_.Exception.Message); exit 1 }}"
+        "[Console]::OutputEncoding = [Text.Encoding]::UTF8\n$ProgressPreference = 'SilentlyContinue'\ntry {{\n{betik}\nexit 0\n}} catch {{ [Console]::Error.WriteLine($_.Exception.Message); exit 1 }}"
     );
     let kod: Vec<u8> = betik.encode_utf16().flat_map(u16::to_le_bytes).collect();
     let mut c = sistem_komutu(r"WindowsPowerShell\v1.0\powershell.exe")
@@ -324,6 +325,13 @@ Set-ItemProperty "$t4\{S}" NameServer '9.9.9.9'; Set-ItemProperty "$t6\{S}" Name
     fn hata_nedeni_okunur() {
         assert_eq!(powershell("throw 'ağ yok: ğüşıöç'").unwrap_err().to_string(), "PowerShell: ağ yok: ğüşıöç");
         assert_eq!(powershell("[Console]::Out.WriteLine('ı|ş')").unwrap().trim(), "ı|ş");
+        // Olmayan dosyayı sessizce silmek hata değildir, son komut olsa bile (v2.0.0'da kısayol bu yüzden "HATA" yazıyordu)
+        let yok = std::env::temp_dir().join("kendidpi-boyle-bir-dosya-yok.lnk");
+        let r = powershell(&format!("Remove-Item -Force -ErrorAction SilentlyContinue -LiteralPath '{}'", yok.display()));
+        assert_eq!(r.map_err(|e| e.to_string()), Ok(String::new()));
+        // Modül yüklenirken yazılan ilerleme çıktısı gerçek nedeni örtmez
+        let r = powershell("[void](New-Object -ComObject WScript.Shell)\nRemove-Item -LiteralPath 'C:\\yok\\yok' -ErrorAction SilentlyContinue\nthrow 'asıl neden'");
+        assert_eq!(r.unwrap_err().to_string(), "PowerShell: asıl neden");
     }
 
     /// Yalnız okur: bu bilgisayarda hatasız çalışmalı.

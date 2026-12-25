@@ -1191,7 +1191,7 @@ dependencies = [
 
 [[package]]
 name = "kendidpi-app"
-version = "2.0.0"
+version = "2.0.1"
 dependencies = [
  "chrono",
  "embed-resource",
@@ -1206,7 +1206,7 @@ dependencies = [
 
 [[package]]
 name = "kendidpi-core"
-version = "2.0.0"
+version = "2.0.1"
 dependencies = [
  "chrono",
  "ed25519-dalek",
@@ -1220,7 +1220,7 @@ dependencies = [
 
 [[package]]
 name = "kendidpi-engine"
-version = "2.0.0"
+version = "2.0.1"
 dependencies = [
  "chrono",
  "kendidpi-core",
@@ -1235,7 +1235,7 @@ dependencies = [
 
 [[package]]
 name = "kendidpi-setup"
-version = "2.0.0"
+version = "2.0.1"
 dependencies = [
  "embed-resource",
  "kendidpi-core",
@@ -1247,7 +1247,7 @@ dependencies = [
 
 [[package]]
 name = "kendidpi-ui"
-version = "2.0.0"
+version = "2.0.1"
 dependencies = [
  "eframe",
  "windows-sys 0.61.2",
@@ -1255,7 +1255,7 @@ dependencies = [
 
 [[package]]
 name = "kendidpi-yayin"
-version = "2.0.0"
+version = "2.0.1"
 dependencies = [
  "getrandom 0.4.4",
  "kendidpi-core",

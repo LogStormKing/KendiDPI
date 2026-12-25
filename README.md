@@ -9,7 +9,7 @@ Windows için ağ trafiği işleme aracı. WinDivert ile giden paketleri çekird
 Yanında bir kurulum aracı (`Ayarlayici`) ve Android için VpnService tabanlı bir
 telefon uygulaması (`mobil/`) bulunur.
 
-> **Durum:** Kişisel proje. Windows tarafı Rust (`kendidpi-rs/`), Android tarafında motor Rust, ekranlar Java (`mobil/`, Gradle'sız). v1.3.0'a kadarki Python sürümü git geçmişinde duruyor (`v1.3.0` etiketi). Rust sürümü v2.0.0, [Releases](../../releases)'ta **ön sürüm** olarak duruyor: yeterince denenene kadar kurulu v1.3.0'lara güncelleme olarak gösterilmez.
+> **Durum:** Kişisel proje. Windows tarafı Rust (`kendidpi-rs/`), Android tarafında motor Rust, ekranlar Java (`mobil/`, Gradle'sız). v1.3.0'a kadarki Python sürümü git geçmişinde duruyor (`v1.3.0` etiketi). Rust sürümü v2.0.1, [Releases](../../releases)'ta **ön sürüm** olarak duruyor: yeterince denenene kadar kurulu v1.3.0'lara güncelleme olarak gösterilmez.
 
 ## Teknik özet
 
